@@ -1,0 +1,131 @@
+﻿@page "/admin-dashboard"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Admin Dashboard</PageTitle>
+
+<div class="dashboard-page">
+
+    <div class="dashboard-heading">
+        <h2>Admin Dashboard</h2>
+    </div>
+
+    @if (loading)
+    {
+        <div class="dashboard-loading">
+            <div class="spinner-border text-success"></div>
+            <p>Loading statistics...</p>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger">
+
+            <p class="mb-2">
+                Unable to load statistics. @error
+            </p>
+
+            <button class="btn btn-sm btn-outline-danger"
+                    @onclick="LoadDashboard">
+                Try Again
+            </button>
+
+        </div>
+    }
+    else
+    {
+        <div class="stats-grid"
+             style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));">
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Total Users
+                </div>
+
+                <div class="stat-value">
+                    @users.Count
+                </div>
+
+            </div>
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Total Animals
+                </div>
+
+                <div class="stat-value">
+                    @animals.Count
+                </div>
+
+            </div>
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Active Investments
+                </div>
+
+                <div class="stat-value">
+                    @(investments.Count(x => x.Status == "Active"))
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+
+    private List<User> users = [];
+
+    private List<Animal> animals = [];
+
+    private List<Investment> investments = [];
+
+    private bool loading = true;
+
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboard();
+    }
+
+    private async Task LoadDashboard()
+    {
+        loading = true;
+        error = "";
+
+        try
+        {
+            users = await Api.GetAsync<User>(
+                "api/Users"
+            ) ?? [];
+
+            animals = await Api.GetAsync<Animal>(
+                "api/Animals"
+            ) ?? [];
+
+            investments = await Api.GetAsync<Investment>(
+                "api/Investments"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

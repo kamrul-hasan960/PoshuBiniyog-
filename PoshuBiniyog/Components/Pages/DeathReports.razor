@@ -1,0 +1,223 @@
+﻿@page "/death-reports"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Death Reports</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">INCIDENT MANAGEMENT</small>
+        <h2>Animal Death Reports</h2>
+
+        <p class="text-muted">
+            Review incidents and financial responsibility.
+        </p>
+    </div>
+
+    <AuthorizeView Roles="FarmOwner">
+        <a href="/death-reports/create"
+           class="btn btn-danger">
+            + Report Death
+        </a>
+    </AuthorizeView>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="alert alert-danger">@message</div>
+}
+
+@if (loading)
+{
+    <div class="alert alert-info">
+        Loading death reports...
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small class="text-muted">Total Reports</small>
+                <h3>@reports.Count</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small class="text-muted">Pending Reviews</small>
+                <h3 class="text-warning">
+                    @PendingReviewCount
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small class="text-muted">Outstanding Compensation</small>
+                <h3 class="text-danger">
+                    ৳@TotalOutstanding.ToString("N2")
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Animal</th>
+                            <th>Investment</th>
+                            <th>Death Date</th>
+                            <th>Incident</th>
+                            <th>Cause</th>
+                            <th>Responsible</th>
+                            <th>Verified Loss</th>
+                            <th>Outstanding</th>
+                            <th>Status</th>
+
+                            <AuthorizeView Roles="Administrator">
+                                <th>Action</th>
+                            </AuthorizeView>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var x in reports.OrderByDescending(x => x.Id))
+                        {
+                            <tr @key="x.Id">
+
+                                <td>#@x.Id</td>
+                                <td>#@x.AnimalId</td>
+                                <td>#@x.InvestmentId</td>
+
+                                <td>
+                                    @x.DeathDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    <details>
+                                        <summary>View Details</summary>
+
+                                        <p class="mt-2">
+                                            @x.Circumstances
+                                        </p>
+
+                                        @if (!string.IsNullOrWhiteSpace(x.EvidenceImagePath))
+                                        {
+                                            <p>
+                                                <a href="@x.EvidenceImagePath"
+                                                   target="_blank"
+                                                   rel="noopener">
+                                                    View Evidence
+                                                </a>
+                                            </p>
+                                        }
+
+                                        @if (!string.IsNullOrWhiteSpace(x.DecisionReason))
+                                        {
+                                            <strong>Admin Decision</strong>
+                                            <p>@x.DecisionReason</p>
+                                        }
+                                    </details>
+                                </td>
+
+                                <td>@(x.DeterminedCause ?? "-")</td>
+                                <td>@(x.ResponsibleParty ?? "-")</td>
+
+                                <td>
+                                    ৳@x.VerifiedLossAmount.ToString("N2")
+                                </td>
+
+                                <td class="text-danger">
+                                    ৳@x.OutstandingAmount.ToString("N2")
+                                </td>
+
+                                <td>
+                                    <span class="badge @Badge(x.ReviewStatus)">
+                                        @x.ReviewStatus
+                                    </span>
+                                </td>
+
+                                <AuthorizeView Roles="Administrator">
+                                    <td>
+                                        <Review Group="AnimalDeathReports"
+                                                RowId="x.Id"
+                                                InvestmentId="x.InvestmentId"
+                                                State="@x.ReviewStatus"
+                                                Balance="x.OutstandingAmount" />
+                                    </td>
+                                </AuthorizeView>
+
+                            </tr>
+                        }
+
+                        @if (reports.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="11"
+                                    class="text-center p-4">
+                                    No death reports found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<AnimalDeathReport> reports = [];
+
+    private string message = "";
+
+    private bool loading = true;
+
+    private int PendingReviewCount => reports.Count(x => x.ReviewStatus == "Pending");
+    private decimal TotalOutstanding => reports.Sum(x => x.OutstandingAmount);
+
+    private static string Badge(string status) => status switch
+    {
+        "Reviewed" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            reports = await Api.GetAsync<AnimalDeathReport>(
+                "api/AnimalDeathReports"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

@@ -1,0 +1,12 @@
+﻿@page "/admin/users/edit/{Id:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+
+<CreateUser UserId="@Id"
+            @key="Id" />
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+}

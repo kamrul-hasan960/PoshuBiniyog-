@@ -1,0 +1,236 @@
+﻿@page "/investments"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator,FarmOwner")]
+
+@using System.Security.Claims
+
+@inject PoshuBiniyog.Web.Services.ApiService Api
+
+@if (!Picker)
+{
+    <PageTitle>Investments</PageTitle>
+
+    <div class="toolbar">
+
+        <div>
+
+            <small class="eyebrow">
+                INVESTMENT MANAGEMENT
+            </small>
+
+            <h2>Investment Records</h2>
+
+            <p class="text-muted">
+
+                View investment and animal information.
+
+            </p>
+
+        </div>
+
+    </div>
+}
+
+@if (error != "")
+{
+    <div class="alert alert-danger">
+
+        @error
+
+    </div>
+}
+else if (rows == null)
+{
+    <p>Loading investments...</p>
+}
+else if (Picker)
+{
+    <label>
+
+        Active Investment
+
+        <select class="form-select"
+                @onchange="Choose"
+                required>
+
+            <option value="">
+
+                Select an Animal
+
+            </option>
+
+            @foreach (var x in rows.Where(
+                x => x.Status == "Active"))
+            {
+                <option value="@x.Id">
+
+                    #@x.Id -
+                    @x.Animal?.AnimalCode -
+                    @x.Animal?.WeightInKg KG
+
+                </option>
+            }
+
+        </select>
+
+    </label>
+
+    @if (!rows.Any(x => x.Status == "Active"))
+    {
+        <div class="alert alert-info">
+
+            No active investments are available.
+
+        </div>
+    }
+}
+else if (rows.Count == 0)
+{
+    <div class="alert alert-info">
+
+        No investments found.
+
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-hover">
+
+            <thead>
+
+                <tr>
+
+                    <th>Investment ID</th>
+                    <th>Animal ID</th>
+                    <th>Animal Code</th>
+                    <th>Weight</th>
+                    <th>Purchase Price</th>
+                    <th>Investment Date</th>
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var x in rows)
+                {
+                    <tr>
+
+                        <td>@x.Id</td>
+
+                        <td>@x.AnimalId</td>
+
+                        <td>@x.Animal?.AnimalCode</td>
+
+                        <td>
+
+                            @x.Animal?.WeightInKg KG
+
+                        </td>
+
+                        <td>
+
+                            ৳@x.PurchasePrice.ToString("N2")
+
+                        </td>
+
+                        <td>
+
+                            @x.InvestmentDate.ToString("dd MMM yyyy")
+
+                        </td>
+
+                        <td>
+
+                            <span class="badge @(x.Status == "Active" ? "bg-success" : "bg-secondary")">
+
+                                @x.Status
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+@code {
+
+    [Parameter]
+    public bool Picker { get; set; }
+
+    [Parameter]
+    public EventCallback<Investment?> Selected
+    {
+        get;
+        set;
+    }
+
+    private List<Investment>? rows;
+
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            rows = await Api.GetAsync<Investment>(
+                "api/Investments"
+            ) ?? [];
+        }
+        catch
+        {
+            error = "Cannot load investments.";
+        }
+    }
+
+    private Task Choose(ChangeEventArgs e)
+    {
+        int.TryParse(
+            e.Value?.ToString(),
+            out int id
+        );
+
+        var selectedInvestment = rows?.Find(
+            x => x.Id == id &&
+                 x.Status == "Active"
+        );
+
+        return Selected.InvokeAsync(
+            selectedInvestment
+        );
+    }
+
+    public static async Task<int> Actor(
+        AuthenticationStateProvider auth)
+    {
+        var authState =
+            await auth.GetAuthenticationStateAsync();
+
+        var user = authState.User;
+
+        var userId = user.FindFirstValue(
+            ClaimTypes.NameIdentifier
+        );
+
+        if (int.TryParse(userId, out int id) &&
+            id > 0)
+        {
+            return id;
+        }
+
+        throw new InvalidOperationException(
+            "Please login again."
+        );
+    }
+}

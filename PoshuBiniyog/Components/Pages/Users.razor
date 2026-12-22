@@ -1,0 +1,210 @@
+﻿@page "/admin/users"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject IJSRuntime JS
+
+<PageTitle>User Management</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+
+        <h2>User Management</h2>
+
+        <p class="text-muted">
+            Manage registered users and farm owners.
+        </p>
+
+    </div>
+
+    <a class="btn btn-primary"
+       href="/admin/users/create">
+
+        + Create User
+
+    </a>
+
+</div>
+
+@if (error != "")
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+@if (rows == null && error == "")
+{
+    <p>Loading users...</p>
+}
+else if (rows != null)
+{
+    <div class="table-responsive">
+
+        <table class="table table-hover">
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var u in rows)
+                {
+                    <tr>
+
+                        <td>@u.Id</td>
+
+                        <td>@u.FullName</td>
+
+                        <td>@u.Email</td>
+
+                        <td>
+                            <span class="badge bg-primary">
+                                @u.Role
+                            </span>
+                        </td>
+
+                        <td>@u.Phone</td>
+
+                        <td>
+
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success">
+                                    Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">
+                                    Inactive
+                                </span>
+                            }
+
+                        </td>
+
+                        <td>
+
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="@($"/admin/users/edit/{u.Id}")">
+
+                                Edit
+
+                            </a>
+
+                            @if (u.IsActive)
+                            {
+                                <button class="btn btn-sm btn-outline-danger"
+                                        disabled="@busy"
+                                        @onclick="() => Disable(u)">
+
+                                    Deactivate
+
+                                </button>
+                            }
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+<a href="/admin-dashboard"
+   class="btn btn-secondary mt-4">
+
+    Back to Dashboard
+
+</a>
+
+@code {
+
+    private List<User>? rows;
+
+    private string error = "";
+
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            rows = await Api.GetAsync<User>(
+                "api/Users"
+            ) ?? [];
+        }
+        catch
+        {
+            error = "Could not load users.";
+        }
+    }
+
+    private async Task Disable(User u)
+    {
+        if (busy)
+            return;
+
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Deactivate {u.FullName}?"
+        );
+
+        if (!confirmed)
+            return;
+
+        busy = true;
+
+        error = "";
+
+        try
+        {
+            using var client = await Api.CreateAsync();
+
+            using var response = await client.PutAsync(
+                $"api/Users/{u.Id}/deactivate",
+                null
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                u.IsActive = false;
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(
+                    response
+                );
+            }
+        }
+        catch
+        {
+            error = "Could not deactivate user.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

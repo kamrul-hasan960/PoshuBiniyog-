@@ -1,0 +1,158 @@
+﻿@page "/expenses/{Id:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Expense Details</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">EXPENSE INFORMATION</small>
+        <h2>Expense Details #@Id</h2>
+    </div>
+
+    <a href="/expenses" class="btn btn-outline-secondary">
+        Back to Expenses
+    </a>
+
+</div>
+
+@if (loading)
+{
+    <div class="alert alert-info">Loading expense details...</div>
+}
+else if (x == null)
+{
+    <div class="alert alert-warning">@message</div>
+}
+else
+{
+    <section class="card editor shadow-sm">
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+                <small class="text-muted">Expense ID</small>
+                <h5>#@x.Id</h5>
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted">Investment ID</small>
+                <h5>#@x.InvestmentId</h5>
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted">Expense Category</small>
+                <h5>@x.ExpenseCategory</h5>
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted">Billing Month</small>
+                <h5>@x.BillingMonth.ToString("MMMM yyyy")</h5>
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted">Expense Date</small>
+                <h5>@x.ExpenseDate.ToString("dd MMM yyyy")</h5>
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted">Submitted By</small>
+                <h5>User #@x.SubmittedById</h5>
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted">Approval Status</small>
+                <h5>
+                    <span class="badge @Badge(x.Status)">
+                        @x.Status
+                    </span>
+                </h5>
+            </div>
+
+        </div>
+
+        <hr />
+
+        <div class="alert alert-success">
+
+            <strong>Expense Amount</strong>
+
+            <h2>৳@x.Amount.ToString("N2")</h2>
+
+        </div>
+
+        <h5>Description</h5>
+
+        <p>@x.Description</p>
+
+        @if (x.ApprovedAt.HasValue)
+        {
+            <p>
+                <strong>Reviewed Date:</strong>
+                @x.ApprovedAt.Value.ToString("dd MMM yyyy HH:mm")
+            </p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(x.ReceiptImagePath))
+        {
+            <hr />
+
+            <h5>Expense Receipt</h5>
+
+            <img src="@x.ReceiptImagePath"
+                 class="img-fluid rounded-3"
+                 style="max-height:350px;object-fit:contain;"
+                 alt="Expense Receipt" />
+        }
+
+    </section>
+}
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private AnimalExpense? x;
+
+    private bool loading = true;
+
+    private string message = "";
+
+    private static string Badge(string status) => status switch
+    {
+        "Approved" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        x = null;
+        message = "";
+
+        try
+        {
+            x = await Api.GetSingleAsync<AnimalExpense>(
+                $"api/AnimalExpenses/{Id}"
+            );
+
+            if (x == null)
+                message = "Expense not found or access denied.";
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

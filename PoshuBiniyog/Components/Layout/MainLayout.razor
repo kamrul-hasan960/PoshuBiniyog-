@@ -1,0 +1,144 @@
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+
+<div class="app-layout">
+
+    <input type="checkbox"
+           id="sidebar-toggle"
+           class="sidebar-toggle"
+           aria-label="Toggle sidebar" />
+
+    <label for="sidebar-toggle"
+           class="sidebar-overlay"
+           aria-label="Close sidebar">
+    </label>
+
+    <NavMenu />
+
+    <div class="app-main">
+
+        <header class="app-topbar">
+
+            <div class="topbar-left">
+
+                <label for="sidebar-toggle"
+                       class="mobile-menu-button"
+                       aria-label="Open navigation">
+
+                    <span></span>
+                    <span></span>
+                    <span></span>
+
+                </label>
+
+                <div class="topbar-heading">
+
+                    <small>POSHU BINIYOG / MANAGEMENT PORTAL</small>
+
+                    <strong>Livestock Investment Workspace</strong>
+
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <AuthorizeView Context="headerAuth">
+
+                    <Authorized Context="signedIn">
+
+                        <div class="topbar-user">
+
+                            <div class="user-avatar">
+                                @((signedIn.User.Identity?.Name ?? "U")
+                                    .Substring(0, 1).ToUpper())
+                            </div>
+
+                            <div class="user-info">
+
+                                <strong>
+                                    @signedIn.User.Identity?.Name
+                                </strong>
+
+                                <small>
+                                    @(signedIn.User.FindFirst(
+                                        ClaimTypes.Role)?.Value ?? "User")
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                        <form method="post"
+                              action="/account/logout"
+                              data-enhance="false">
+
+                            <AntiforgeryToken />
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="logout" />
+
+                            <button type="submit"
+                                    class="logout-button">
+
+                                <span>Logout</span>
+
+                            </button>
+
+                        </form>
+
+                    </Authorized>
+
+                    <NotAuthorized Context="guest">
+
+                        <a href="/login"
+                           class="btn btn-outline-primary btn-sm">
+                            Login
+                        </a>
+
+                        <a href="/register"
+                           class="btn btn-primary btn-sm">
+                            Register
+                        </a>
+
+                    </NotAuthorized>
+
+                </AuthorizeView>
+
+            </div>
+
+        </header>
+
+        <main class="app-content">
+
+            <div class="page-container">
+
+                @Body
+
+            </div>
+
+        </main>
+
+        <footer class="app-footer">
+
+            <div>
+
+                <strong>Poshu Biniyog</strong>
+
+                <span>
+                    Livestock Investment Management System
+                </span>
+
+            </div>
+
+            <small>
+                © @DateTime.Now.Year Poshu Biniyog. All rights reserved.
+            </small>
+
+        </footer>
+
+    </div>
+
+</div>

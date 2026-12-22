@@ -1,0 +1,263 @@
+﻿@page "/expenses"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Animal Expenses</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">FINANCIAL RECORDS</small>
+
+        <h2>Animal Care Expenses</h2>
+
+        <p class="text-muted">
+            View monthly animal care expenses and approval status.
+        </p>
+    </div>
+
+    <AuthorizeView Roles="FarmOwner">
+        <a class="btn btn-primary"
+           href="/farmer/expenses/create">
+            + Submit Expense
+        </a>
+    </AuthorizeView>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (loading)
+{
+    <div class="alert alert-info">Loading expense records...</div>
+}
+else if (rows.Count == 0)
+{
+    <div class="alert alert-info">No expense records found.</div>
+}
+else
+{
+    <div class="row mb-4">
+
+        <div class="col-md-4 mb-3">
+            <div class="card p-4">
+                <h6>Total Submitted Expenses</h6>
+                <h3 class="text-primary">
+                    ৳@TotalSubmittedAmount.ToString("N2")
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card p-4">
+                <h6>Approved Expenses</h6>
+                <h3 class="text-success">
+                    ৳@ApprovedAmount.ToString("N2")
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card p-4">
+                <h6>Pending Expenses</h6>
+                <h3 class="text-warning">
+                    ৳@PendingAmount.ToString("N2")
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card p-3 mb-3">
+        <label class="form-label">Search Expenses</label>
+
+        <input class="form-control"
+               @bind="search"
+               @bind:event="oninput"
+               placeholder="Search by category, investment ID or status" />
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Investment</th>
+                    <th>Category</th>
+                    <th>Billing Month</th>
+                    <th>Amount</th>
+                    <th>Expense Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var x in FilteredRows)
+                {
+                    <tr @key="x.Id">
+
+                        <td>#@x.Id</td>
+                        <td>#@x.InvestmentId</td>
+                        <td>@x.ExpenseCategory</td>
+                        <td>@x.BillingMonth.ToString("MMM yyyy")</td>
+                        <td>৳@x.Amount.ToString("N2")</td>
+                        <td>@x.ExpenseDate.ToString("dd MMM yyyy")</td>
+
+                        <td>
+                            <span class="badge @Badge(x.Status)">
+                                @x.Status
+                            </span>
+                        </td>
+
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="@($"/expenses/{x.Id}")">
+                                Details
+                            </a>
+
+                            @if (x.Status == "Pending")
+                            {
+                                <AuthorizeView Roles="Administrator">
+
+                                    <button class="btn btn-sm btn-success"
+                                            disabled="@busy"
+                                            @onclick="() => Review(x.Id, true)">
+                                        Approve
+                                    </button>
+
+                                    <button class="btn btn-sm btn-danger"
+                                            disabled="@busy"
+                                            @onclick="() => Review(x.Id, false)">
+                                        Reject
+                                    </button>
+
+                                </AuthorizeView>
+                            }
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!FilteredRows.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center p-4">
+                            No matching expense records.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+@code {
+
+    private List<AnimalExpense> rows = [];
+
+    private string error = "";
+    private string search = "";
+
+    private bool loading = true;
+    private bool busy;
+
+    private decimal TotalSubmittedAmount => rows.Sum(x => x.Amount);
+    private decimal ApprovedAmount => rows.Where(x => x.Status == "Approved").Sum(x => x.Amount);
+    private decimal PendingAmount => rows.Where(x => x.Status == "Pending").Sum(x => x.Amount);
+
+    private IEnumerable<AnimalExpense> FilteredRows =>
+        rows.Where(x =>
+            string.IsNullOrWhiteSpace(search) ||
+            x.Id.ToString().Contains(search) ||
+            x.InvestmentId.ToString().Contains(search) ||
+            x.ExpenseCategory.Contains(
+                search, StringComparison.OrdinalIgnoreCase) ||
+            x.Status.Contains(
+                search, StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(x => x.ExpenseDate);
+
+    private static string Badge(string status) => status switch
+    {
+        "Approved" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadExpenses();
+    }
+
+    private async Task LoadExpenses()
+    {
+        loading = true;
+        error = "";
+
+        try
+        {
+            rows = await Api.GetAsync<AnimalExpense>(
+                "api/AnimalExpenses"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task Review(int id, bool approve)
+    {
+        if (busy)
+            return;
+
+        busy = true;
+        error = "";
+
+        try
+        {
+            using var client = await Api.CreateAsync();
+
+            var action = approve ? "approve" : "reject";
+
+            using var response = await client.PutAsync(
+                $"api/AnimalExpenses/{id}/{action}",
+                null
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadExpenses();
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

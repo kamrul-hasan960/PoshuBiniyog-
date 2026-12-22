@@ -1,0 +1,230 @@
+﻿@page "/sale-reports/create"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "FarmOwner")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Create Sale Report</PageTitle>
+
+<div class="toolbar">
+    <div>
+        <small class="eyebrow">LIVESTOCK SALES</small>
+        <h2>Create Sale Report</h2>
+        <p class="text-muted">
+            Submit animal selling information for approval.
+        </p>
+    </div>
+
+    <a href="/sale-reports"
+       class="btn btn-outline-primary">
+        Sale Reports
+    </a>
+</div>
+
+<section class="card editor shadow-sm">
+
+    <div class="card-body">
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="alert alert-danger">
+                @message
+            </div>
+        }
+
+        <EditForm Model="sale" OnValidSubmit="Save">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Select Active Investment
+                </label>
+
+                <Investments Picker="true"
+                             Selected="Choose" />
+
+            </div>
+
+            @if (selected != null)
+            {
+                <div class="alert alert-info">
+
+                    <strong>Investment:</strong> #@selected.Id
+
+                    <br />
+
+                    <strong>Animal:</strong>
+                    @selected.Animal?.AnimalCode
+
+                    <br />
+
+                    <strong>Weight:</strong>
+                    @selected.Animal?.WeightInKg KG
+
+                    <br />
+
+                    <strong>Purchase Price:</strong>
+                    ৳@selected.PurchasePrice.ToString("N2")
+
+                </div>
+            }
+
+            <div class="mb-3">
+
+                <label class="form-label">Buyer Name</label>
+
+                <InputText class="form-control"
+                           @bind-Value="sale.BuyerName"
+                           maxlength="150"
+                           placeholder="Enter buyer name" />
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">Selling Price (৳)</label>
+
+                <InputNumber class="form-control"
+                             @bind-Value="sale.SellingPrice"
+                             min="0.01"
+                             step="0.01" />
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">Sale Date</label>
+
+                <InputDate class="form-control"
+                           @bind-Value="sale.SaleDate" />
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">Description</label>
+
+                <InputTextArea class="form-control"
+                               @bind-Value="sale.Description"
+                               maxlength="500"
+                               rows="4"
+                               placeholder="Additional sale information" />
+
+            </div>
+
+            <div class="alert alert-light border">
+                Net profit will be calculated by deducting the purchase
+                price and approved care expenses from the sale price.
+                The administrator must approve the sale report.
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    disabled="@(busy || selected == null)">
+
+                @(busy ? "Submitting..." : "Submit Sale Report")
+
+            </button>
+
+            <a href="/sale-reports"
+               class="btn btn-secondary ms-2">
+                Cancel
+            </a>
+
+        </EditForm>
+
+    </div>
+</section>
+
+@code {
+    private Investment? selected;
+
+    private AnimalSale sale = new()
+    {
+        SaleDate = DateTime.Today
+    };
+
+    private string message = "";
+    private bool busy;
+
+    private void Choose(Investment? investment)
+    {
+        selected = investment;
+    }
+
+    private async Task Save()
+    {
+        if (busy || selected == null)
+            return;
+
+        message = "";
+
+        if (string.IsNullOrWhiteSpace(sale.BuyerName))
+        {
+            message = "Buyer name is required.";
+            return;
+        }
+
+        if (sale.BuyerName.Trim().Length > 150)
+        {
+            message = "Buyer name is too long.";
+            return;
+        }
+
+        if (sale.SellingPrice <= 0)
+        {
+            message = "Selling price must be greater than zero.";
+            return;
+        }
+
+        if (sale.SaleDate.Date < selected.InvestmentDate.Date ||
+            sale.SaleDate.Date > DateTime.Today)
+        {
+            message = "Invalid sale date.";
+            return;
+        }
+
+        busy = true;
+
+        try
+        {
+            var request = new
+            {
+                AnimalId = selected.AnimalId,
+                InvestmentId = selected.Id,
+                SellingPrice = sale.SellingPrice,
+                SaleDate = sale.SaleDate,
+                BuyerName = sale.BuyerName.Trim(),
+                Description = sale.Description
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/AnimalSales",
+                request
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/sale-reports");
+            }
+            else
+            {
+                message = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

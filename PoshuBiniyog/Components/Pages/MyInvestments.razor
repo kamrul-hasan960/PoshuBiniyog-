@@ -1,0 +1,198 @@
+﻿@page "/investor/investments"
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@attribute [Authorize(Roles = "Investor")]
+
+@inject ApiService Api
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>My Investments</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+
+        <small class="eyebrow">
+            INVESTOR PORTAL
+        </small>
+
+        <h2>My Investments</h2>
+
+        <p class="text-muted">
+            View and manage your livestock investments.
+        </p>
+
+    </div>
+
+    <a href="/investor/animals"
+       class="btn btn-primary">
+
+        Explore Animals
+
+    </a>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="alert alert-danger">
+        @Message
+    </div>
+}
+
+@if (IsLoading)
+{
+    <p>Loading investments...</p>
+}
+else if (Investments.Count == 0)
+{
+    <div class="alert alert-info">
+
+        You have not made any investments yet.
+
+        <a href="/investor/animals">
+            Explore available animals
+        </a>
+
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-light">
+
+                    <tr>
+
+                        <th>Investment ID</th>
+                        <th>Animal Code</th>
+                        <th>Animal Type</th>
+                        <th>Weight</th>
+                        <th>Purchase Price</th>
+                        <th>Cycle</th>
+                        <th>Investment Date</th>
+                        <th>Profit Share</th>
+                        <th>Status</th>
+                        <th>Details</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var investment in Investments)
+                    {
+                        <tr>
+
+                            <td>@investment.Id</td>
+
+                            <td>
+                                @investment.Animal?.AnimalCode
+                            </td>
+
+                            <td>
+                                @investment.Animal?.AnimalType
+                            </td>
+
+                            <td>
+                                @investment.Animal?.WeightInKg KG
+                            </td>
+
+                            <td>
+                                ৳@investment.PurchasePrice.ToString("N2")
+                            </td>
+
+                            <td>
+                                @investment.RearingCycleNumber
+                            </td>
+
+                            <td>
+                                @investment.InvestmentDate.ToString("dd MMM yyyy")
+                            </td>
+
+                            <td>
+                                @investment.InvestorProfitShare%
+                            </td>
+
+                            <td>
+
+                                <span class="badge @(investment.Status == "Active" ? "bg-success" : "bg-secondary")">
+
+                                    @investment.Status
+
+                                </span>
+
+                            </td>
+
+                            <td>
+
+                                <a href="@($"/investor/investments/{investment.Id}")"
+                                   class="btn btn-sm btn-outline-primary">
+
+                                    View
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+}
+
+@code {
+
+    private List<Investment> Investments = [];
+
+    private bool IsLoading = true;
+
+    private string Message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authState =
+                await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+            var userId = authState.User.FindFirstValue(
+                ClaimTypes.NameIdentifier
+            );
+
+            if (!int.TryParse(userId, out int investorId))
+            {
+                Message = "Unable to identify your account.";
+                return;
+            }
+
+            Investments = await Api.GetAsync<Investment>(
+                $"api/Investments/investor/{investorId}"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+}

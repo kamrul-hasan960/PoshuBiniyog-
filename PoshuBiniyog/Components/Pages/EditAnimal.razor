@@ -1,0 +1,343 @@
+﻿@page "/admin/animals/edit/{Id:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Edit Animal</PageTitle>
+
+<section class="card editor">
+
+    <small class="eyebrow">
+        LIVESTOCK MANAGEMENT
+    </small>
+
+    <h2>Edit Animal Information</h2>
+
+    <p class="text-muted">
+        Update existing animal information.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger">
+            @error
+        </div>
+    }
+
+    @if (loading)
+    {
+        <div class="alert alert-info">
+            Loading animal information...
+        </div>
+    }
+    else if (animal != null)
+    {
+        <EditForm Model="animal" OnValidSubmit="UpdateAnimal">
+
+            <DataAnnotationsValidator />
+
+            <ValidationSummary />
+
+            <div class="fields">
+
+                <label>
+                    Animal Code
+
+                    <InputText class="form-control"
+                               @bind-Value="animal.AnimalCode"
+                               placeholder="Example: COW-001" />
+                </label>
+
+                <label>
+                    Animal Type
+
+                    <InputSelect class="form-select"
+                                 @bind-Value="animal.AnimalType">
+
+                        <option value="">Select Animal Type</option>
+                        <option value="Cow">Cow</option>
+                        <option value="Buffalo">Buffalo</option>
+                        <option value="Goat">Goat</option>
+
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Breed
+
+                    <InputText class="form-control"
+                               @bind-Value="animal.Breed"
+                               placeholder="Enter breed" />
+                </label>
+
+                <label>
+                    Gender
+
+                    <InputSelect class="form-select"
+                                 @bind-Value="animal.Gender">
+
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Age (Months)
+
+                    <InputNumber class="form-control"
+                                 min="0"
+                                 max="600"
+                                 @bind-Value="animal.AgeInMonths" />
+                </label>
+
+                <label>
+                    Weight (KG)
+
+                    <InputNumber class="form-control"
+                                 min="0.01"
+                                 step="0.01"
+                                 @bind-Value="animal.WeightInKg" />
+                </label>
+
+                <label>
+                    Purchase Price (৳)
+
+                    <InputNumber class="form-control"
+                                 min="0.01"
+                                 step="0.01"
+                                 @bind-Value="animal.PurchasePrice" />
+                </label>
+
+                <label>
+                    Estimated Monthly Cost (৳)
+
+                    <InputNumber class="form-control"
+                                 min="0"
+                                 step="0.01"
+                                 @bind-Value="animal.EstimatedMonthlyCost" />
+                </label>
+
+                <label>
+                    Assign Farm Owner
+
+                    <InputSelect class="form-select"
+                                 @bind-Value="animal.FarmOwnerId"
+                                 disabled="@(animal.Status == "Invested")">
+
+                        <option value="">Unassigned</option>
+
+                        @foreach (var f in farms)
+                        {
+                            <option value="@f.Id">
+                                @f.FullName (#@f.Id)
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                    @if (animal.Status == "Invested")
+                    {
+                        <small class="text-warning">
+                            Farm Owner cannot be changed during an active investment.
+                        </small>
+                    }
+
+                </label>
+
+                <div class="animal-field">
+                    <label>Animal Photo</label>
+                    <ImageUpload Category="animals"
+                                 Value="animal.ImagePath"
+                                 ValueChanged="@(path => animal.ImagePath = path)" />
+                </div>
+
+            </div>
+
+            <label>
+                Description
+
+                <InputTextArea class="form-control"
+                               @bind-Value="animal.Description"
+                               placeholder="Enter animal description" />
+            </label>
+
+            <div class="mb-4 mt-3">
+
+                <strong>Current Status</strong>
+
+                <span class="badge bg-primary ms-2">
+                    @animal.Status
+                </span>
+
+            </div>
+
+            <button class="btn btn-primary"
+                    type="submit"
+                    disabled="@busy">
+
+                @(busy ? "Updating..." : "Update Animal")
+
+            </button>
+
+            <a class="btn btn-secondary ms-2"
+               href="/admin/animals">
+
+                Cancel
+
+            </a>
+
+        </EditForm>
+    }
+
+</section>
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private Animal? animal;
+
+    private List<User> farms = [];
+
+    private string error = "";
+
+    private bool loading = true;
+
+    private bool busy = false;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        animal = null;
+        error = "";
+
+        try
+        {
+            // Load active farm owners.
+
+            var users = await Api.GetAsync<User>(
+                "api/Users"
+            ) ?? [];
+
+            farms = users
+                .Where(u =>
+                    u.Role == "FarmOwner" &&
+                    u.IsActive)
+                .ToList();
+
+            // Load existing animal.
+
+            animal = await Api.GetSingleAsync<Animal>(
+                $"api/Animals/{Id}"
+            );
+
+            if (animal == null)
+            {
+                error = "Animal not found.";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task UpdateAnimal()
+    {
+        if (busy || animal == null)
+            return;
+
+        error = "";
+
+        // Validation
+
+        if (string.IsNullOrWhiteSpace(animal.AnimalCode))
+        {
+            error = "Animal code is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(animal.AnimalType))
+        {
+            error = "Animal type is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(animal.Breed))
+        {
+            error = "Breed is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(animal.Gender))
+        {
+            error = "Gender is required.";
+            return;
+        }
+
+        if (animal.PurchasePrice <= 0)
+        {
+            error = "Purchase price must be greater than zero.";
+            return;
+        }
+
+        if (animal.WeightInKg <= 0)
+        {
+            error = "Animal weight must be greater than zero.";
+            return;
+        }
+
+        if (animal.AgeInMonths < 0 ||
+            animal.AgeInMonths > 600)
+        {
+            error = "Invalid animal age.";
+            return;
+        }
+
+        if (animal.EstimatedMonthlyCost < 0)
+        {
+            error = "Monthly cost cannot be negative.";
+            return;
+        }
+
+        busy = true;
+
+        try
+        {
+            using var client = await Api.CreateAsync();
+
+            using var response = await client.PutAsJsonAsync(
+                $"api/Animals/{Id}",
+                animal
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/admin/animals");
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -1,0 +1,161 @@
+﻿@page "/admin/animals"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+
+@inject PoshuBiniyog.Web.Services.ApiService Api
+
+<PageTitle>Animal Management</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+
+        <h2>Animal Management</h2>
+
+        <p class="text-muted">
+            Manage livestock and farm assignments.
+        </p>
+
+    </div>
+
+    <a class="btn btn-primary"
+       href="/admin/animals/create">
+
+        + Add Animal
+
+    </a>
+
+</div>
+
+@if (error != "")
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+else if (rows == null)
+{
+    <p>Loading animals...</p>
+}
+else if (rows.Count == 0)
+{
+    <div class="alert alert-info">
+        No animals added yet.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-hover">
+
+            <thead>
+
+                <tr>
+
+                    <th>Code</th>
+                    <th>Type</th>
+                    <th>Breed</th>
+                    <th>Age</th>
+                    <th>Weight</th>
+                    <th>Price</th>
+                    <th>Monthly Cost</th>
+                    <th>Farm Owner ID</th>
+                    <th>Status</th>
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var a in rows)
+                {
+                    <tr>
+
+                        <td>@a.AnimalCode</td>
+
+                        <td>@a.AnimalType</td>
+
+                        <td>@a.Breed</td>
+
+                        <td>
+                            @a.AgeInMonths Months
+                        </td>
+
+                        <td>
+                            @a.WeightInKg KG
+                        </td>
+
+                        <td>
+                            ৳@a.PurchasePrice.ToString("N2")
+                        </td>
+
+                        <td>
+                            ৳@a.EstimatedMonthlyCost.ToString("N2")
+                        </td>
+
+                        <td>
+                            @(a.FarmOwnerId?.ToString()
+                                ?? "Unassigned")
+                        </td>
+
+                        <td>
+
+                            <span class="badge @(a.Status == "Available" ? "bg-success" : "bg-secondary")">
+
+                                @a.Status
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <a class="btn btn-outline-primary btn-sm"
+                               href="@($"/admin/animals/edit/{a.Id}")">
+
+                                Edit
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+<a href="/admin-dashboard"
+   class="btn btn-secondary mt-4">
+
+    Back to Dashboard
+
+</a>
+
+@code {
+
+    private List<Animal>? rows;
+
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            rows = await Api.GetAsync<Animal>(
+                "api/Animals"
+            ) ?? [];
+        }
+        catch
+        {
+            error = "Could not load animals.";
+        }
+    }
+}

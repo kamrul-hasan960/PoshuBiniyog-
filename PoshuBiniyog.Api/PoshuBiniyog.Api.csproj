@@ -1,0 +1,48 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>e2a8328e-5691-4c3a-a0c6-c83889974375</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+
+    <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
+
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+
+      <PrivateAssets>all</PrivateAssets>
+
+      <IncludeAssets>
+        runtime; build; native; contentfiles;
+        analyzers; buildtransitive
+      </IncludeAssets>
+
+    </PackageReference>
+
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+
+      <PrivateAssets>all</PrivateAssets>
+
+      <IncludeAssets>
+        runtime; build; native; contentfiles;
+        analyzers; buildtransitive
+      </IncludeAssets>
+
+    </PackageReference>
+
+  </ItemGroup>
+
+  <ItemGroup>
+
+    <ProjectReference Include="..\PoshuBiniyog.Model\PoshuBiniyog.Model.csproj" />
+
+  </ItemGroup>
+
+</Project>

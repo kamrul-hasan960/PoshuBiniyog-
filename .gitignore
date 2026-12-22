@@ -1,0 +1,51 @@
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+
+# NuGet
+packages/
+*.nupkg
+
+# User uploaded files
+**/App_Data/uploads/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+secrets.*.json
+appsettings.Local.json
+
+# Certificates and private keys
+*.pfx
+*.p12
+*.key
+
+# Publish files
+*.publishsettings
+*.pubxml.user
+
+# Logs and temporary files
+*.log
+*.tmp
+*.cache
+
+# Local databases
+*.mdf
+*.ldf
+.vs.zip
+**/appsettings.Development.json
+**/secrets.json
+**/secrets.*.json

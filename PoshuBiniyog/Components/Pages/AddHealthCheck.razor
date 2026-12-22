@@ -1,0 +1,234 @@
+﻿@page "/health-records/create"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "FarmOwner")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Add Health Check</PageTitle>
+
+<section class="card editor">
+
+    <small class="eyebrow">
+        ANIMAL HEALTH MANAGEMENT
+    </small>
+
+    <h2>Add Health Check</h2>
+
+    <p class="text-muted">
+        Submit monthly animal health examination records.
+    </p>
+
+    <div class="alert alert-info">
+        The first health examination is due one month after purchase.
+        Only one health check can be submitted per calendar month.
+    </div>
+
+    <EditForm Model="m" OnValidSubmit="Save">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Select Active Investment
+            </label>
+
+            <Investments Picker="true"
+                         Selected="@(x => row = x)" />
+
+        </div>
+
+        @if (row != null)
+        {
+            <div class="alert alert-primary">
+
+                <p>
+                    <strong>Animal Code:</strong>
+                    @row.Animal?.AnimalCode
+                </p>
+
+                <p>
+                    <strong>Animal Weight:</strong>
+                    @row.Animal?.WeightInKg KG
+                </p>
+
+                <p>
+                    <strong>Investment Date:</strong>
+                    @row.InvestmentDate.ToString("dd MMM yyyy")
+                </p>
+
+                <p class="mb-0">
+                    <strong>First Health Check Date:</strong>
+                    @row.InvestmentDate.AddMonths(1).ToString("dd MMM yyyy")
+                </p>
+
+            </div>
+        }
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Health Check Date
+            </label>
+
+            <InputDate class="form-control"
+                       @bind-Value="m.CheckDate" />
+
+        </div>
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Veterinarian Name
+            </label>
+
+            <InputText class="form-control"
+                       @bind-Value="m.VeterinarianName"
+                       maxlength="100"
+                       placeholder="Enter veterinarian name" />
+
+        </div>
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Health Findings
+            </label>
+
+            <InputTextArea class="form-control"
+                           @bind-Value="m.Findings"
+                           maxlength="1000"
+                           placeholder="Describe the animal's health condition" />
+
+        </div>
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Recommended Follow-up
+            </label>
+
+            <InputTextArea class="form-control"
+                           @bind-Value="m.RecommendedFollowUp"
+                           maxlength="1000"
+                           placeholder="Enter recommended treatment or follow-up" />
+
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Health Report Image</label>
+            @if (row != null)
+            {
+                <ImageUpload Category="health-reports"
+                             InvestmentId="row.Id"
+                             Value="m.ReportImagePath"
+                             ValueChanged="@(path => m.ReportImagePath = path)" />
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert alert-danger">
+                @error
+            </div>
+        }
+
+        <button class="btn btn-primary"
+                type="submit"
+                disabled="@(busy || row == null)">
+
+            @(busy ? "Submitting..." : "Submit Health Check")
+
+        </button>
+
+        <a class="btn btn-secondary ms-2"
+           href="/health-records">
+            Cancel
+        </a>
+
+    </EditForm>
+
+</section>
+
+@code {
+
+    private HealthCheck m = new()
+    {
+        CheckDate = DateTime.Today
+    };
+
+    private Investment? row;
+
+    private bool busy;
+
+    private string error = "";
+
+    private async Task Save()
+    {
+        if (busy || row == null)
+            return;
+
+        error = "";
+
+        if (m.CheckDate.Date <
+            row.InvestmentDate.Date.AddMonths(1))
+        {
+            error = "First health check must be at least one month after purchase.";
+            return;
+        }
+
+        if (m.CheckDate.Date > DateTime.Today)
+        {
+            error = "Health check date cannot be in the future.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(m.Findings))
+        {
+            error = "Health findings are required.";
+            return;
+        }
+
+        busy = true;
+
+        try
+        {
+            var request = new
+            {
+                AnimalId = row.AnimalId,
+                InvestmentId = row.Id,
+                CheckDate = m.CheckDate,
+                Findings = m.Findings,
+                RecommendedFollowUp = m.RecommendedFollowUp,
+                VeterinarianName = m.VeterinarianName,
+                ReportImagePath = m.ReportImagePath
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/HealthChecks",
+                request
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/health-records");
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

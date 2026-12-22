@@ -1,0 +1,198 @@
+﻿@page "/health-records"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor,Administrator,FarmOwner")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Health Records</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">ANIMAL HEALTH</small>
+
+        <h2>Animal Health Records</h2>
+
+        <p class="text-muted">
+            Review monthly health examinations and veterinary reports.
+        </p>
+    </div>
+
+    <AuthorizeView Roles="FarmOwner">
+        <a class="btn btn-primary"
+           href="/health-records/create">
+            + Add Health Check
+        </a>
+    </AuthorizeView>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (loading)
+{
+    <div class="alert alert-info">
+        Loading health records...
+    </div>
+}
+else if (rows.Count == 0)
+{
+    <div class="alert alert-info">
+        No health records found.
+    </div>
+}
+else
+{
+    <div class="row mb-4">
+
+        <div class="col-md-4 mb-3">
+            <div class="card p-4">
+                <h6>Total Health Checks</h6>
+                <h2 class="text-primary">@rows.Count</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card p-4">
+                <h6>Animals Examined</h6>
+                <h2 class="text-success">
+                    @DistinctAnimals
+                </h2>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card p-4">
+                <h6>This Month</h6>
+                <h2 class="text-primary">
+                    @ThisMonthChecks
+                </h2>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card p-3 mb-4">
+
+        <label class="form-label">
+            Search Health Records
+        </label>
+
+        <input type="text"
+               class="form-control"
+               placeholder="Search by Animal ID, Investment ID or Veterinarian"
+               @bind="searchText"
+               @bind:event="oninput" />
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead>
+                <tr>
+                    <th>Record ID</th>
+                    <th>Animal ID</th>
+                    <th>Investment ID</th>
+                    <th>Check Date</th>
+                    <th>Veterinarian</th>
+                    <th>Findings</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var x in FilteredRecords)
+                {
+                    <tr @key="x.Id">
+
+                        <td>#@x.Id</td>
+                        <td>#@x.AnimalId</td>
+                        <td>#@x.InvestmentId</td>
+                        <td>@x.CheckDate.ToString("dd MMM yyyy")</td>
+                        <td>@(x.VeterinarianName ?? "N/A")</td>
+
+                        <td>
+                            @(x.Findings.Length > 70
+                                ? x.Findings[..70] + "..."
+                                : x.Findings)
+                        </td>
+
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="@($"/health-records/{x.Id}")">
+                                Details
+                            </a>
+                        </td>
+
+                    </tr>
+                }
+
+                @if (!FilteredRecords.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            No matching health records found.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+@code {
+
+    private List<HealthCheck> rows = [];
+
+    private string error = "";
+    private string searchText = "";
+
+    private bool loading = true;
+
+    private int DistinctAnimals => rows.Select(x => x.AnimalId).Distinct().Count();
+    private int ThisMonthChecks => rows.Count(x => x.CheckDate.Month == DateTime.Today.Month && x.CheckDate.Year == DateTime.Today.Year);
+
+    private IEnumerable<HealthCheck> FilteredRecords =>
+        rows.Where(x =>
+            string.IsNullOrWhiteSpace(searchText) ||
+            x.AnimalId.ToString().Contains(searchText) ||
+            x.InvestmentId.ToString().Contains(searchText) ||
+            (x.VeterinarianName ?? "").Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase) ||
+            x.Findings.Contains(
+                searchText,
+                StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(x => x.CheckDate);
+
+    protected override async Task OnInitializedAsync()
+    {
+        loading = true;
+
+        try
+        {
+            rows = await Api.GetAsync<HealthCheck>(
+                "api/HealthChecks"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

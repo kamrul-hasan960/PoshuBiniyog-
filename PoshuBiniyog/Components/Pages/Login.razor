@@ -1,0 +1,135 @@
+﻿@page "/login"
+
+@layout PublicLayout
+
+<PageTitle>Login - Poshu Biniyog</PageTitle>
+
+<section class="account card">
+
+    <h1 class="text-center">Login</h1>
+
+    <p class="text-muted text-center">
+        Login to your Poshu Biniyog account.
+    </p>
+
+    @if (Notice != null)
+    {
+        <div class="alert alert-warning" role="alert">
+            @Notice
+        </div>
+    }
+
+    <form method="post"
+          action="/account/login"
+          data-enhance="false">
+
+        <AntiforgeryToken />
+
+        <label for="email" class="form-label">
+            Email Address
+        </label>
+
+        <input class="form-control mb-3"
+               id="email"
+               name="email"
+               type="email"
+               maxlength="150"
+               autocomplete="username"
+               placeholder="Enter your email"
+               required />
+
+        <label for="password" class="form-label">
+            Password
+        </label>
+
+        <input class="form-control mb-4"
+               id="password"
+               name="password"
+               type="password"
+               autocomplete="current-password"
+               placeholder="Enter your password"
+               required />
+
+        <button class="btn btn-primary w-100"
+                type="submit">
+
+            Login
+
+        </button>
+
+    </form>
+
+    <div class="d-flex align-items-center gap-3 my-3">
+
+        <hr class="flex-grow-1" />
+
+        <span class="text-muted">OR</span>
+
+        <hr class="flex-grow-1" />
+
+    </div>
+
+    <!-- Google Login -->
+
+    <form method="post"
+          action="/account/google"
+          data-enhance="false">
+
+        <AntiforgeryToken />
+
+        <input type="hidden"
+               name="action"
+               value="google" />
+
+        <button type="submit"
+                class="btn btn-outline-primary w-100">
+
+            Continue with Google
+
+        </button>
+
+    </form>
+
+    <div class="text-center mt-4">
+
+        Don't have an account?
+
+        <a href="/register">
+            Register
+        </a>
+
+    </div>
+
+</section>
+
+@code {
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    private string? Notice => Status switch
+    {
+        "invalid" =>
+            "Incorrect email or password, or your account is inactive.",
+
+        "unavailable" =>
+            "Unable to connect. Check the API and SQL Server.",
+
+        "expired" =>
+            "Your session has expired. Please login again.",
+
+        "registered" =>
+            "Registration successful. Please login.",
+
+        "google_exists" =>
+            "An account already exists with this email. Please login with your password.",
+
+        "google_failed" =>
+            "Google login failed. Please try again.",
+
+        "google_unavailable" =>
+            "Google login is unavailable. Check your configuration and HTTPS connection.",
+
+        _ => null
+    };
+}

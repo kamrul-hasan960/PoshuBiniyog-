@@ -1,0 +1,315 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Routing
+
+<aside class="app-sidebar">
+
+    <!-- Brand -->
+
+    <div class="sidebar-brand">
+
+        <a href="/" class="brand-link">
+
+            <div class="brand-logo">PB</div>
+
+            <div class="brand-text">
+                <strong>Poshu Biniyog</strong>
+            </div>
+
+        </a>
+    
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <nav class="sidebar-nav">
+
+        <!-- ADMIN SIDEBAR -->
+
+        <AuthorizeView Roles="Administrator"
+                       Context="adminView">
+
+            <Authorized>
+
+                <div class="nav-section-label">
+                    ADMINISTRATION
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/admin-dashboard"
+                         Match="NavLinkMatch.All">
+                    Dashboard
+                </NavLink>
+
+                <div class="nav-section-label">
+                    USER MANAGEMENT
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/admin/users"
+                         Match="NavLinkMatch.All">
+                    Manage Users
+                </NavLink>
+
+                <div class="nav-section-label">
+                    LIVESTOCK MANAGEMENT
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/admin/animals"
+                         Match="NavLinkMatch.All">
+                    Manage Animals
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/investments"
+                         Match="NavLinkMatch.All">
+                    Investments
+                </NavLink>
+
+                <div class="nav-section-label">
+                    FINANCIAL MANAGEMENT
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/payments"
+                         Match="NavLinkMatch.All">
+                    Payments
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/expenses"
+                         Match="NavLinkMatch.All">
+                    Expenses
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/settlements"
+                         Match="NavLinkMatch.All">
+                    Settlements
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/refunds"
+                         Match="NavLinkMatch.All">
+                    Refunds
+                </NavLink>
+
+                <div class="nav-section-label">
+                    REPORTS
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/health-records"
+                         Match="NavLinkMatch.All">
+                    Health Records
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/sale-reports"
+                         Match="NavLinkMatch.All">
+                    Sale Reports
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/death-reports"
+                         Match="NavLinkMatch.All">
+                    Death Reports
+                </NavLink>
+
+            </Authorized>
+
+        </AuthorizeView>
+
+        <!-- INVESTOR SIDEBAR -->
+
+        <AuthorizeView Roles="Investor"
+                       Context="investorView">
+
+            <Authorized>
+
+                <div class="nav-section-label">
+                    INVESTOR PORTAL
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/investor-dashboard"
+                         Match="NavLinkMatch.All">
+                    Dashboard
+                </NavLink>
+
+                <div class="nav-section-label">
+                    INVESTMENTS
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/investor/animals"
+                         Match="NavLinkMatch.All">
+                    Available Animals
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/investor/investments"
+                         Match="NavLinkMatch.All">
+                    My Investments
+                </NavLink>
+
+                <div class="nav-section-label">
+                    FINANCIAL RECORDS
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/payments"
+                         Match="NavLinkMatch.All">
+                    Payments
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/expenses"
+                         Match="NavLinkMatch.All">
+                    Care Expenses
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/settlements"
+                         Match="NavLinkMatch.All">
+                    Settlements
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/refunds"
+                         Match="NavLinkMatch.All">
+                    Refunds
+                </NavLink>
+
+                <div class="nav-section-label">
+                    ANIMAL REPORTS
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/health-records"
+                         Match="NavLinkMatch.All">
+                    Health Records
+                </NavLink>
+
+            </Authorized>
+
+        </AuthorizeView>
+
+        <!-- FARM OWNER SIDEBAR -->
+
+        <AuthorizeView Roles="FarmOwner"
+                       Context="farmerView">
+
+            <Authorized>
+
+                <div class="nav-section-label">
+                    FARM MANAGEMENT
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/farmer-dashboard"
+                         Match="NavLinkMatch.All">
+                    Dashboard
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/farmer/animals"
+                         Match="NavLinkMatch.All">
+                    My Animals
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/investments"
+                         Match="NavLinkMatch.All">
+                    Investments
+                </NavLink>
+
+                <div class="nav-section-label">
+                    DAILY MANAGEMENT
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/expenses"
+                         Match="NavLinkMatch.All">
+                    Expenses
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/farmer/expenses/create"
+                         Match="NavLinkMatch.All">
+                    Submit Expense
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/health-records"
+                         Match="NavLinkMatch.All">
+                    Health Records
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/health-records/create"
+                         Match="NavLinkMatch.All">
+                    Add Health Check
+                </NavLink>
+
+                <div class="nav-section-label">
+                    ANIMAL REPORTS
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/sale-reports"
+                         Match="NavLinkMatch.All">
+                    Sale Reports
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/death-reports"
+                         Match="NavLinkMatch.All">
+                    Death Reports
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/settlements"
+                         Match="NavLinkMatch.All">
+                    Settlements
+                </NavLink>
+
+            </Authorized>
+
+        </AuthorizeView>
+
+        <!-- UNAUTHENTICATED USER -->
+
+        <AuthorizeView Context="publicView">
+
+            <NotAuthorized Context="visitor">
+
+                <div class="nav-section-label">
+                    MAIN MENU
+                </div>
+
+                <NavLink class="sidebar-link"
+                         href="/"
+                         Match="NavLinkMatch.All">
+                    Home
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/login"
+                         Match="NavLinkMatch.All">
+                    Login
+                </NavLink>
+
+                <NavLink class="sidebar-link"
+                         href="/register"
+                         Match="NavLinkMatch.All">
+                    Register
+                </NavLink>
+
+            </NotAuthorized>
+
+        </AuthorizeView>
+
+    </nav>
+
+</aside>

@@ -1,0 +1,136 @@
+﻿@page "/farmer-dashboard"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "FarmOwner")]
+
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Farm Owner Dashboard</PageTitle>
+
+<div class="dashboard-page">
+
+    <div class="dashboard-heading">
+        <h2>Farm Owner Dashboard</h2>
+    </div>
+
+    @if (loading)
+    {
+        <div class="dashboard-loading">
+
+            <div class="spinner-border text-success"></div>
+
+            <p>Loading statistics...</p>
+
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger">
+
+            <p class="mb-2">
+                Unable to load statistics. @error
+            </p>
+
+            <button class="btn btn-sm btn-outline-danger"
+                    @onclick="LoadDashboard">
+                Try Again
+            </button>
+
+        </div>
+    }
+    else
+    {
+        <div class="stats-grid"
+             style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));">
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Assigned Animals
+                </div>
+
+                <div class="stat-value">
+                    @animals.Count
+                </div>
+
+            </div>
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Active Investments
+                </div>
+
+                <div class="stat-value">
+                    @(investments.Count(x => x.Status == "Active"))
+                </div>
+
+            </div>
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Approved Care Expenses
+                </div>
+
+                <div class="stat-value money">
+
+                    ৳@(expenses.Where(x => x.Status == "Approved").Sum(x => x.Amount).ToString("N2"))
+
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+
+    private List<Animal> animals = [];
+
+    private List<Investment> investments = [];
+
+    private List<AnimalExpense> expenses = [];
+
+    private bool loading = true;
+
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboard();
+    }
+
+    private async Task LoadDashboard()
+    {
+        loading = true;
+        error = "";
+
+        try
+        {
+            animals = await Api.GetAsync<Animal>(
+                "api/Animals"
+            ) ?? [];
+
+            investments = await Api.GetAsync<Investment>(
+                "api/Investments"
+            ) ?? [];
+
+            expenses = await Api.GetAsync<AnimalExpense>(
+                "api/AnimalExpenses"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

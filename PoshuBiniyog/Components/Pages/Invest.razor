@@ -1,0 +1,284 @@
+﻿@page "/investor/invest/{AnimalId:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Invest in Animal</PageTitle>
+
+<section class="card editor">
+
+    <small class="eyebrow">
+        INVESTMENT
+    </small>
+
+    <h2>Invest in Livestock</h2>
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger">
+            @error
+        </div>
+    }
+
+    @if (a != null)
+    {
+        <div class="card p-4 mb-4">
+
+            <h4>
+                @a.AnimalType - @a.AnimalCode
+            </h4>
+
+            <hr />
+
+            <div class="row">
+
+                <div class="col-md-6 mb-3">
+                    <strong>Breed</strong>
+                    <p>@a.Breed</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Gender</strong>
+                    <p>@a.Gender</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Age</strong>
+                    <p>@a.AgeInMonths Months</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <strong>Weight</strong>
+                    <p>@a.WeightInKg KG</p>
+                </div>
+
+            </div>
+
+            <div class="alert alert-primary">
+
+                <strong>Purchase Price</strong>
+
+                <h3 class="mt-2">
+                    ৳@a.PurchasePrice.ToString("N2")
+                </h3>
+
+            </div>
+
+            <div class="alert alert-info">
+
+                <strong>Estimated Monthly Care Cost</strong>
+
+                <h4 class="mt-2">
+                    ৳@a.EstimatedMonthlyCost.ToString("N2")
+                </h4>
+
+            </div>
+
+        </div>
+
+        <h4>Profit Distribution</h4>
+
+        <div class="row mt-3">
+
+            <div class="col-md-6">
+
+                <div class="alert alert-success">
+
+                    <strong>Investor Share</strong>
+
+                    <h2>60%</h2>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <div class="alert alert-primary">
+
+                    <strong>Farm Owner Share</strong>
+
+                    <h2>40%</h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="alert alert-warning">
+
+            <h5>Investment Terms and Conditions</h5>
+
+            <ol>
+
+                <li>
+                    Investor must pay the full animal purchase price.
+                </li>
+
+                <li>
+                    Investor must pay 100% of actual monthly care expenses.
+                </li>
+
+                <li>
+                    Farm Owner must submit itemised monthly expenses.
+                </li>
+
+                <li>
+                    Monthly health checks must be recorded.
+                </li>
+
+                <li>
+                    Minimum investment period is six months.
+                </li>
+
+                <li>
+                    Early withdrawal is not allowed before six months.
+                </li>
+
+                <li>
+                    No profit is payable on early withdrawal.
+                </li>
+
+                <li>
+                    Investor receives 60% of net profit.
+                </li>
+
+                <li>
+                    Farm Owner receives 40% of net profit.
+                </li>
+
+                <li>
+                    Investor bears ordinary sale losses.
+                </li>
+
+                <li>
+                    Investor bears natural death losses despite proper care.
+                </li>
+
+                <li>
+                    Farm Owner must reimburse verified losses caused by negligence.
+                </li>
+
+            </ol>
+
+        </div>
+
+        <div class="form-check mb-4">
+
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="acceptTerms"
+                   @bind="accepted" />
+
+            <label class="form-check-label"
+                   for="acceptTerms">
+
+                I have read and accepted all investment terms and conditions.
+
+            </label>
+
+        </div>
+
+        <button class="btn btn-primary"
+                disabled="@(!accepted || busy)"
+                @onclick="Save">
+
+            @(busy ? "Processing..." : "Confirm Investment")
+
+        </button>
+    }
+
+    <a class="btn btn-secondary mt-3"
+       href="/investor/animals">
+
+        Back to Animals
+
+    </a>
+
+</section>
+
+@code {
+
+    [Parameter]
+    public int AnimalId { get; set; }
+
+    private Animal? a;
+
+    private bool accepted;
+
+    private bool busy;
+
+    private string error = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        a = null;
+        accepted = false;
+        error = "";
+
+        try
+        {
+            var item = await Api.GetSingleAsync<Animal>(
+                $"api/Animals/{AnimalId}"
+            );
+
+            if (item?.Status == "Available")
+            {
+                a = item;
+            }
+            else
+            {
+                error = "Animal is unavailable.";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (busy || !accepted || a == null)
+            return;
+
+        busy = true;
+        error = "";
+
+        try
+        {
+            var investment = new
+            {
+                AnimalId = a.Id,
+                TermsAccepted = true
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/Investments",
+                investment
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/investor/investments");
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

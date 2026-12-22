@@ -1,0 +1,452 @@
+﻿@using PoshuBiniyog.Web.Services
+@using System.Net.Http.Json
+
+@inject ApiService Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (CanReview)
+{
+    <div class="review d-flex flex-column gap-2"
+         style="min-width:180px">
+
+        @if (Group == "AnimalDeathReports" &&
+             State == "Pending")
+        {
+            <label class="form-label mb-0">
+                Cause of Death
+            </label>
+
+            <select class="form-select form-select-sm"
+                    @bind="cause">
+
+                <option value="Natural">
+                    Natural Death
+                </option>
+
+                <option value="Negligence">
+                    Farmer Negligence
+                </option>
+
+            </select>
+
+            <small class="text-muted">
+                Responsible:
+                @(cause == "Natural" ? "Investor" : "FarmOwner")
+            </small>
+
+            <input class="form-control form-control-sm"
+                   placeholder="Decision reason"
+                   maxlength="2000"
+                   @bind="reason" />
+        }
+
+        @if ((Group == "AnimalDeathReports" &&
+              (State == "Pending" || State == "Reviewed")) ||
+             (Group == "Settlements" && State == "Approved"))
+        {
+            <label class="form-label mb-0">
+                @(Group == "AnimalDeathReports" && State == "Pending"
+                    ? "Verified Loss (৳)"
+                    : "Payment Amount (৳)")
+            </label>
+
+            <input type="number"
+                   step="0.01"
+                   min="0"
+                   class="form-control form-control-sm"
+                   @bind="amount" />
+
+            <small class="text-muted">
+                Outstanding: ৳@Balance.ToString("N2")
+            </small>
+        }
+
+        <div class="d-flex gap-2 flex-wrap">
+
+            <button type="button"
+                    disabled="@busy"
+                    class="btn btn-primary btn-sm"
+                    @onclick="() => Apply(false)">
+
+                @(busy ? "Please wait..." : Label)
+
+            </button>
+
+            @if (Group is "Payments"
+                or "AnimalExpenses"
+                or "AnimalSales"
+                or "Refunds")
+            {
+                <button type="button"
+                        disabled="@busy"
+                        class="btn btn-outline-danger btn-sm"
+                        @onclick="() => Apply(true)">
+
+                    Reject
+
+                </button>
+            }
+
+        </div>
+
+        @if (Group == "Settlements" &&
+             State == "Approved" &&
+             Balance > 0)
+        {
+            <hr class="my-1" />
+
+            <small class="text-muted">
+                Alternatively, create a refund record.
+            </small>
+
+            <input class="form-control form-control-sm"
+                   placeholder="Refund reason"
+                   maxlength="200"
+                   @bind="reason" />
+
+            <select class="form-select form-select-sm"
+                    @bind="method">
+
+                <option value="">Select Method</option>
+                <option value="Bank">Bank Transfer</option>
+                <option value="MobileBanking">Mobile Banking</option>
+                <option value="Cash">Cash</option>
+
+            </select>
+
+            <button type="button"
+                    disabled="@busy"
+                    class="btn btn-outline-primary btn-sm"
+                    @onclick="CreateRefund">
+
+                Create Refund
+
+            </button>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <small class="text-danger" role="alert">
+                @message
+            </small>
+        }
+
+    </div>
+}
+
+@code {
+
+    [Parameter]
+    public string Group { get; set; } = "";
+
+    [Parameter]
+    public int RowId { get; set; }
+
+    [Parameter]
+    public int InvestmentId { get; set; }
+
+    [Parameter]
+    public decimal Balance { get; set; }
+
+    [Parameter]
+    public string State { get; set; } = "";
+
+    private string cause = "Natural";
+
+    private string reason = "";
+
+    private string method = "";
+
+    private string message = "";
+
+    private decimal amount;
+
+    private bool busy;
+
+    private bool CanReview =>
+        State == "Pending" ||
+        (State == "Approved" &&
+         Group == "Settlements" &&
+         Balance > 0) ||
+        (State == "Reviewed" &&
+         Group == "AnimalDeathReports" &&
+         Balance > 0);
+
+    private string Label => Group switch
+    {
+        "Payments" => "Verify",
+
+        "AnimalExpenses" => "Approve",
+
+        "AnimalSales" => "Approve Sale",
+
+        "AnimalDeathReports" =>
+            State == "Pending"
+                ? "Review Death"
+                : "Record Reimbursement",
+
+        "Settlements" when State == "Pending"
+            => "Approve Settlement",
+
+        "Settlements" when State == "Approved"
+            => "Record Payment",
+
+        "Refunds" => "Process Refund",
+
+        _ => "Approve"
+    };
+
+    private async Task CreateRefund()
+    {
+        if (busy)
+            return;
+
+        message = "";
+
+        if (Group != "Settlements" ||
+            State != "Approved")
+            return;
+
+        if (amount <= 0 || amount > Balance)
+        {
+            message = "Enter a valid refund amount.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            message = "Refund reason is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(method))
+        {
+            message = "Select a payment method.";
+            return;
+        }
+
+        busy = true;
+
+        try
+        {
+            bool confirmed = await JS.InvokeAsync<bool>(
+                "confirm",
+                $"Create refund for ৳{amount:N2}?"
+            );
+
+            if (!confirmed)
+                return;
+
+            var request = new
+            {
+                InvestmentId = InvestmentId,
+                SettlementId = RowId,
+                RefundAmount = amount,
+                Reason = reason.Trim(),
+                PaymentMethod = method,
+                TransactionReference = (string?)null
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/Refunds",
+                request
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/refunds", true);
+            }
+            else
+            {
+                message = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task Apply(bool reject)
+    {
+        if (busy)
+            return;
+
+        message = "";
+
+        if (Group == "AnimalDeathReports" &&
+            State == "Pending")
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                message = "Decision reason is required.";
+                return;
+            }
+
+            // For a pending death report, Balance is still zero because
+            // the administrator has not verified the loss yet. The API
+            // validates the entered amount against documented investment
+            // cost, so the UI must only require a positive amount here.
+            if (cause == "Negligence" && amount <= 0)
+            {
+                message = "Enter a verified loss amount greater than zero.";
+                return;
+            }
+
+            if (cause == "Natural" && amount != 0)
+            {
+                message = "Natural death does not require farmer reimbursement.";
+                return;
+            }
+        }
+
+        if ((Group == "Settlements" &&
+             State == "Approved") ||
+            (Group == "AnimalDeathReports" &&
+             State == "Reviewed"))
+        {
+            if (amount <= 0 || amount > Balance)
+            {
+                message = "Enter an amount within the outstanding balance.";
+                return;
+            }
+        }
+
+        if (Group == "Refunds" && State != "Pending")
+            return;
+
+        busy = true;
+
+        try
+        {
+            bool confirmed = await JS.InvokeAsync<bool>(
+                "confirm",
+                $"{(reject ? "Reject" : Label)} record #{RowId}?"
+            );
+
+            if (!confirmed)
+                return;
+
+            string url = "";
+            object? payload = null;
+
+            switch (Group)
+            {
+                case "Payments":
+                    url = $"api/Payments/{RowId}/" +
+                          (reject ? "reject" : "verify");
+                    break;
+
+                case "AnimalExpenses":
+                    url = $"api/AnimalExpenses/{RowId}/" +
+                          (reject ? "reject" : "approve");
+                    break;
+
+                case "AnimalSales":
+                    url = $"api/AnimalSales/{RowId}/" +
+                          (reject ? "reject" : "approve");
+                    break;
+
+                case "AnimalDeathReports":
+
+                    if (State == "Pending" && !reject)
+                    {
+                        url = $"api/AnimalDeathReports/{RowId}/review";
+
+                        payload = new
+                        {
+                            DeterminedCause = cause,
+
+                            ResponsibleParty =
+                                cause == "Natural"
+                                    ? "Investor"
+                                    : "FarmOwner",
+
+                            DecisionReason = reason.Trim(),
+
+                            VerifiedLossAmount = amount
+                        };
+                    }
+                    else if (State == "Reviewed" && !reject)
+                    {
+                        url = $"api/AnimalDeathReports/{RowId}/reimbursement";
+
+                        payload = new
+                        {
+                            Amount = amount
+                        };
+                    }
+                    else
+                    {
+                        message = "Invalid death report action.";
+                        return;
+                    }
+
+                    break;
+
+                case "Settlements":
+
+                    if (State == "Pending" && !reject)
+                    {
+                        url = $"api/Settlements/{RowId}/approve";
+                    }
+                    else if (State == "Approved" && !reject)
+                    {
+                        url = $"api/Settlements/{RowId}/payment";
+
+                        payload = new
+                        {
+                            Amount = amount
+                        };
+                    }
+                    else
+                    {
+                        message = "Invalid settlement action.";
+                        return;
+                    }
+
+                    break;
+
+                case "Refunds":
+
+                    url = $"api/Refunds/{RowId}/" +
+                          (reject ? "reject" : "process");
+
+                    break;
+
+                default:
+
+                    message = "Unsupported review operation.";
+                    return;
+            }
+
+            using var client = await Api.CreateAsync();
+
+            using var response = payload == null
+                ? await client.PutAsync(url, null)
+                : await client.PutAsJsonAsync(url, payload);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo(Nav.Uri, true);
+            }
+            else
+            {
+                message = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

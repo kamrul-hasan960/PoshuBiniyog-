@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="PoshuBiniyog.Api/PoshuBiniyog.Api.csproj" Id="1b2947c8-d5e1-4d75-9452-512005b01b17" />
+  <Project Path="PoshuBiniyog.Model/PoshuBiniyog.Model.csproj" Id="2c6b88f3-577e-4b7f-a17d-1a7d245d6541" />
+  <Project Path="PoshuBiniyog/PoshuBiniyog.web.csproj" />
+</Solution>

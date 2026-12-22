@@ -1,0 +1,150 @@
+@using System.Net.Http.Headers
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<div class="image-upload-control">
+    <InputFile OnChange="UploadAsync"
+               accept="image/jpeg,image/png,image/webp"
+               disabled="@uploading" />
+
+    <small class="text-muted d-block mt-1">
+        JPG, PNG or WEBP · Maximum 5 MB
+    </small>
+
+    @if (uploading)
+    {
+        <div class="small text-success mt-2">Uploading image...</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="small text-danger mt-2">@error</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(PreviewSource))
+    {
+        <div class="image-upload-preview mt-3">
+            <img src="@PreviewSource" alt="Uploaded image preview" />
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger mt-2"
+                    @onclick="ClearImage"
+                    disabled="@uploading">
+                Remove from form
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private const long MaxFileSize = 5 * 1024 * 1024;
+
+    [Parameter, EditorRequired]
+    public string Category { get; set; } = string.Empty;
+
+    [Parameter]
+    public int? InvestmentId { get; set; }
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    private bool uploading;
+    private string error = string.Empty;
+    private string? localPreview;
+
+    private string? PreviewSource => localPreview ?? Value;
+
+    private async Task UploadAsync(InputFileChangeEventArgs args)
+    {
+        error = string.Empty;
+        var file = args.File;
+
+        if (file == null || file.Size <= 0)
+        {
+            error = "Select an image first.";
+            return;
+        }
+
+        if (file.Size > MaxFileSize)
+        {
+            error = "Image size cannot exceed 5 MB.";
+            return;
+        }
+
+        if (file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+        {
+            error = "Only JPG, PNG and WEBP images are accepted.";
+            return;
+        }
+
+        uploading = true;
+
+        try
+        {
+            using var client = await Api.CreateAsync();
+            using var content = new MultipartFormDataContent();
+            await using var stream = file.OpenReadStream(MaxFileSize);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            var bytes = memory.ToArray();
+
+            using var streamContent = new ByteArrayContent(bytes);
+            streamContent.Headers.ContentType =
+                new MediaTypeHeaderValue(file.ContentType);
+
+            content.Add(streamContent, "file", file.Name);
+
+            if (InvestmentId.HasValue)
+            {
+                content.Add(
+                    new StringContent(InvestmentId.Value.ToString()),
+                    "investmentId");
+            }
+
+            using var response = await client.PostAsync(
+                $"api/Uploads/{Category}",
+                content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                error = await ApiService.ErrorAsync(response);
+                return;
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<UploadResult>();
+            if (result == null || string.IsNullOrWhiteSpace(result.Path))
+            {
+                error = "The server did not return an image path.";
+                return;
+            }
+
+            localPreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
+            await ValueChanged.InvokeAsync(result.Path);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            uploading = false;
+        }
+    }
+
+    private async Task ClearImage()
+    {
+        localPreview = null;
+        error = string.Empty;
+        await ValueChanged.InvokeAsync(null);
+    }
+
+    private sealed class UploadResult
+    {
+        public string? Path { get; set; }
+        public string? FileName { get; set; }
+        public string? ContentType { get; set; }
+    }
+}

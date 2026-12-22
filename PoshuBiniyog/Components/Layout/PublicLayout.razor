@@ -1,0 +1,127 @@
+﻿@inherits LayoutComponentBase
+
+@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="landing-layout">
+
+    <header class="landing-header">
+
+        <div class="landing-nav-container">
+
+            <a href="/" class="landing-brand">
+
+                <span class="landing-brand-logo">
+                    PB
+                </span>
+
+                <span class="landing-brand-name">
+
+                    <strong>Poshu Biniyog</strong>
+
+                </span>
+
+            </a>
+
+            <nav class="landing-nav">
+
+                <a href="/" class="landing-nav-link">
+                    Home
+                </a>
+
+                <a href="/#features"
+                   class="landing-nav-link">
+                    Features
+                </a>
+
+                <a href="/#how-it-works"
+                   class="landing-nav-link">
+                    How It Works
+                </a>
+
+            </nav>
+
+            <AuthorizeView Context="navState">
+
+                <Authorized Context="signedIn">
+
+                    <div class="landing-auth">
+
+                        @if (signedIn.User.IsInRole("Administrator"))
+                        {
+                            <a href="/admin-dashboard"
+                               class="landing-register">
+                                Dashboard
+                            </a>
+                        }
+                        else if (signedIn.User.IsInRole("Investor"))
+                        {
+                            <a href="/investor-dashboard"
+                               class="landing-register">
+                                Dashboard
+                            </a>
+                        }
+                        else if (signedIn.User.IsInRole("FarmOwner"))
+                        {
+                            <a href="/farmer-dashboard"
+                               class="landing-register">
+                                Dashboard
+                            </a>
+                        }
+
+                        <form method="post"
+                              action="/account/logout"
+                              data-enhance="false">
+
+                            <AntiforgeryToken />
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="logout" />
+
+                            <button type="submit"
+                                    class="landing-login">
+                                Logout
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </Authorized>
+
+            </AuthorizeView>
+
+        </div>
+
+    </header>
+
+    <main class="landing-main">
+
+        @Body
+
+    </main>
+
+    <footer class="landing-footer">
+
+        <div class="landing-footer-inner">
+
+            <div>
+
+                <strong>Poshu Biniyog</strong>
+
+                <p>
+                    Livestock Investment Management System
+                </p>
+
+            </div>
+
+            <small>
+                © @DateTime.Now.Year Poshu Biniyog.
+                All rights reserved.
+            </small>
+
+        </div>
+
+    </footer>
+
+</div>

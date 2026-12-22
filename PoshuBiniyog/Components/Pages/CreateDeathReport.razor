@@ -1,0 +1,222 @@
+﻿@page "/death-reports/create"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "FarmOwner")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Create Death Report</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">ANIMAL INCIDENT MANAGEMENT</small>
+        <h2>Report Animal Death</h2>
+
+        <p class="text-muted">
+            Submit incident details for administrative investigation.
+        </p>
+    </div>
+
+    <a href="/death-reports"
+       class="btn btn-outline-primary">
+        Death Reports
+    </a>
+
+</div>
+
+<section class="card editor shadow-sm">
+
+    <div class="card-body">
+
+        <div class="alert alert-warning">
+            Provide accurate death circumstances and available evidence.
+            The Administrator will determine the cause and responsible party.
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="alert alert-danger">
+                @message
+            </div>
+        }
+
+        <EditForm Model="report" OnValidSubmit="Save">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Select Active Investment
+                </label>
+
+                <Investments Picker="true"
+                             Selected="Choose" />
+
+            </div>
+
+            @if (selected != null)
+            {
+                <div class="alert alert-info">
+
+                    <strong>Investment:</strong> #@selected.Id
+
+                    <br />
+
+                    <strong>Animal:</strong>
+                    @selected.Animal?.AnimalCode
+
+                    <br />
+
+                    <strong>Weight:</strong>
+                    @selected.Animal?.WeightInKg KG
+
+                    <br />
+
+                    <strong>Purchase Price:</strong>
+                    ৳@selected.PurchasePrice.ToString("N2")
+
+                </div>
+            }
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Date of Death
+                </label>
+
+                <InputDate class="form-control"
+                           @bind-Value="report.DeathDate" />
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Circumstances
+                </label>
+
+                <InputTextArea class="form-control"
+                               @bind-Value="report.Circumstances"
+                               maxlength="2000"
+                               rows="6"
+                               placeholder="Explain the incident in detail" />
+
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Death Evidence Image</label>
+                @if (selected != null)
+                {
+                    <ImageUpload Category="death-evidence"
+                                 InvestmentId="selected.Id"
+                                 Value="report.EvidenceImagePath"
+                                 ValueChanged="@(path => report.EvidenceImagePath = path)" />
+                }
+            </div>
+
+            <div class="alert alert-light border">
+                This report will remain pending until reviewed by an Administrator.
+            </div>
+
+            <button type="submit"
+                    disabled="@(busy || selected == null)"
+                    class="btn btn-danger">
+
+                @(busy ? "Submitting..." : "Submit Death Report")
+
+            </button>
+
+            <a href="/death-reports"
+               class="btn btn-secondary ms-2">
+                Cancel
+            </a>
+
+        </EditForm>
+
+    </div>
+</section>
+
+@code {
+    private Investment? selected;
+
+    private AnimalDeathReport report = new()
+    {
+        DeathDate = DateTime.Today
+    };
+
+    private bool busy;
+    private string message = "";
+
+    private void Choose(Investment? investment)
+    {
+        selected = investment;
+    }
+
+    private async Task Save()
+    {
+        if (busy || selected == null)
+            return;
+
+        message = "";
+
+        if (string.IsNullOrWhiteSpace(report.Circumstances))
+        {
+            message = "Death circumstances are required.";
+            return;
+        }
+
+        if (report.Circumstances.Trim().Length > 2000)
+        {
+            message = "Circumstances are too long.";
+            return;
+        }
+
+        if (report.DeathDate.Date < selected.InvestmentDate.Date ||
+            report.DeathDate.Date > DateTime.Today)
+        {
+            message = "Invalid death date.";
+            return;
+        }
+
+        busy = true;
+
+        try
+        {
+            var request = new
+            {
+                AnimalId = selected.AnimalId,
+                InvestmentId = selected.Id,
+                DeathDate = report.DeathDate,
+                Circumstances = report.Circumstances.Trim(),
+                EvidenceImagePath = report.EvidenceImagePath
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/AnimalDeathReports",
+                request
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/death-reports");
+            }
+            else
+            {
+                message = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

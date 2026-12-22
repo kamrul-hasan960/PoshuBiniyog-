@@ -1,0 +1,172 @@
+﻿@page "/farmer/animals"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "FarmOwner")]
+
+@inject PoshuBiniyog.Web.Services.ApiService Api
+
+<PageTitle>My Farm Animals</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+
+        <small class="eyebrow">
+            FARM MANAGEMENT
+        </small>
+
+        <h2>My Farm Animals</h2>
+
+        <p class="text-muted">
+
+            View all animals assigned to your farm.
+
+        </p>
+
+    </div>
+
+    <a class="btn btn-primary"
+       href="/investments">
+
+        View Investments
+
+    </a>
+
+</div>
+
+@if (rows == null)
+{
+    <div class="alert alert-info">
+
+        @message
+
+    </div>
+}
+else if (rows.Count == 0)
+{
+    <div class="alert alert-info">
+
+        No animals are currently assigned to your farm.
+
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+
+        <table class="table table-hover">
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+                    <th>Animal Code</th>
+                    <th>Type</th>
+                    <th>Breed</th>
+                    <th>Age</th>
+                    <th>Weight</th>
+                    <th>Purchase Price</th>
+                    <th>Monthly Cost</th>
+                    <th>Status</th>
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @foreach (var x in rows)
+                {
+                    <tr>
+
+                        <td>@x.Id</td>
+
+                        <td>@x.AnimalCode</td>
+
+                        <td>@x.AnimalType</td>
+
+                        <td>@x.Breed</td>
+
+                        <td>@x.AgeInMonths Months</td>
+
+                        <td>
+
+                            <strong>
+
+                                @x.WeightInKg KG
+
+                            </strong>
+
+                        </td>
+
+                        <td>
+
+                            ৳@x.PurchasePrice.ToString("N2")
+
+                        </td>
+
+                        <td>
+
+                            ৳@x.EstimatedMonthlyCost.ToString("N2")
+
+                        </td>
+
+                        <td>
+
+                            <span class="badge bg-primary">
+
+                                @x.Status
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="@($"/farmer/animals/{x.Id}")">
+
+                                Details
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+}
+
+<a href="/farmer-dashboard"
+   class="btn btn-secondary mt-4">
+
+    Back to Dashboard
+
+</a>
+
+@code {
+
+    private List<Animal>? rows;
+
+    private string message = "Loading animals...";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            rows = await Api.GetAsync<Animal>(
+                "api/Animals"
+            ) ?? [];
+        }
+        catch
+        {
+            message = "Could not load farm animals.";
+        }
+    }
+}

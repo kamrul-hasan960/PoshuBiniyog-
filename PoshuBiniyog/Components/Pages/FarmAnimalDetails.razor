@@ -1,0 +1,508 @@
+﻿@page "/farmer/animals/{Id:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "FarmOwner")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Farm Animal Details</PageTitle>
+
+<section class="card editor">
+
+    <small class="eyebrow">
+        ANIMAL INFORMATION
+    </small>
+
+    <h2>Animal Details #@Id</h2>
+
+    @if (loading)
+    {
+        <div class="alert alert-info">
+            Loading animal information...
+        </div>
+    }
+    else if (x == null)
+    {
+        <div class="alert alert-warning">
+            @message
+        </div>
+    }
+    else
+    {
+        <!-- Animal Image -->
+        @if (!string.IsNullOrWhiteSpace(x.ImagePath))
+        {
+            <img src="@x.ImagePath"
+                 alt="@x.AnimalType"
+                 style="display:block;
+            width:100%;
+            max-width:640px;
+            height:320px;
+            object-fit:contain;
+            background:#f3f6f4;
+            border-radius:16px;
+            margin:0 auto 24px;" />
+        }
+
+        <!-- Animal Information -->
+
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <strong>Animal Code</strong>
+                <p>@x.AnimalCode</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Animal Type</strong>
+                <p>@x.AnimalType</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Breed</strong>
+                <p>@x.Breed</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Gender</strong>
+                <p>@x.Gender</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Age</strong>
+                <p>@x.AgeInMonths Months</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Status</strong>
+
+                <p>
+                    <span class="badge bg-primary">
+                        @x.Status
+                    </span>
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Weight -->
+
+        <div class="alert alert-primary">
+
+            <strong>Animal Weight</strong>
+
+            <h3>@x.WeightInKg KG</h3>
+
+        </div>
+
+        <!-- Purchase Price and Monthly Cost -->
+
+        <div class="row">
+
+            <div class="col-md-6">
+
+                <div class="alert alert-success">
+
+                    <strong>Purchase Price</strong>
+
+                    <h4>
+                        ৳@x.PurchasePrice.ToString("N2")
+                    </h4>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <div class="alert alert-info">
+
+                    <strong>
+                        Estimated Monthly Care Cost
+                    </strong>
+
+                    <h4>
+                        ৳@x.EstimatedMonthlyCost.ToString("N2")
+                    </h4>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <hr />
+
+        <!-- Investment History -->
+
+        <h4>Investment History</h4>
+
+        @if (investments.Count == 0)
+        {
+            <p class="text-muted">
+                No investment records found.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Investment ID</th>
+                            <th>Cycle</th>
+                            <th>Purchase Price</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in investments)
+                        {
+                            <tr>
+                                <td>#@item.Id</td>
+
+                                <td>@item.RearingCycleNumber</td>
+
+                                <td>
+                                    ৳@item.PurchasePrice.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @item.InvestmentDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>@item.Status</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        <hr />
+
+        <!-- Expense History -->
+
+        <h4>Monthly Expense History</h4>
+
+        @if (expenses.Count == 0)
+        {
+            <p class="text-muted">
+                No expense records found.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Investment</th>
+                            <th>Category</th>
+                            <th>Billing Month</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in expenses)
+                        {
+                            <tr>
+                                <td>#@item.Id</td>
+
+                                <td>#@item.InvestmentId</td>
+
+                                <td>@item.ExpenseCategory</td>
+
+                                <td>
+                                    @item.BillingMonth.ToString("MMM yyyy")
+                                </td>
+
+                                <td>
+                                    ৳@item.Amount.ToString("N2")
+                                </td>
+
+                                <td>@item.Status</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        <hr />
+
+        <!-- Payment History -->
+
+        <h4>Payment History</h4>
+
+        @if (payments.Count == 0)
+        {
+            <p class="text-muted">
+                No payment records found.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Payment ID</th>
+                            <th>Investment</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in payments)
+                        {
+                            <tr>
+
+                                <td>#@item.Id</td>
+
+                                <td>#@item.InvestmentId</td>
+
+                                <td>@item.PaymentType</td>
+
+                                <td>
+                                    ৳@item.Amount.ToString("N2")
+                                </td>
+
+                                <td>@item.PaymentMethod</td>
+
+                                <td>
+                                    @item.PaymentDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>@item.Status</td>
+
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        <hr />
+
+        <!-- Health Check History -->
+
+        <h4>Monthly Health Check History</h4>
+
+        @if (healthRecords.Count == 0)
+        {
+            <p class="text-muted">
+                No health records found.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Record ID</th>
+                            <th>Investment</th>
+                            <th>Check Date</th>
+                            <th>Veterinarian</th>
+                            <th>Findings</th>
+                            <th>Follow-up</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in healthRecords)
+                        {
+                            <tr>
+
+                                <td>#@item.Id</td>
+
+                                <td>#@item.InvestmentId</td>
+
+                                <td>
+                                    @item.CheckDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    @(item.VeterinarianName ?? "N/A")
+                                </td>
+
+                                <td>@item.Findings</td>
+
+                                <td>
+                                    @(item.RecommendedFollowUp ?? "N/A")
+                                </td>
+
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        <hr />
+
+        <!-- Description -->
+
+        <h5>Description</h5>
+
+        <p>
+            @(x.Description ?? "No description available.")
+        </p>
+
+        <!-- Quick Actions -->
+
+        <div class="quick">
+
+            <a href="/farmer/expenses/create">
+                Submit Expense
+            </a>
+
+            <a href="/health-records/create">
+                Add Health Check
+            </a>
+
+            <a href="/sale-reports/create">
+                Report Sale
+            </a>
+
+            <a href="/death-reports/create">
+                Report Death
+            </a>
+
+        </div>
+    }
+
+    <a class="btn btn-secondary mt-3"
+       href="/farmer/animals">
+
+        Back to Animals
+
+    </a>
+
+</section>
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private Animal? x;
+
+    private List<Investment> investments = [];
+
+    private List<AnimalExpense> expenses = [];
+
+    private List<Payment> payments = [];
+
+    private List<HealthCheck> healthRecords = [];
+
+    private bool loading = true;
+
+    private string message = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+
+        x = null;
+
+        investments.Clear();
+        expenses.Clear();
+        payments.Clear();
+        healthRecords.Clear();
+
+        message = "";
+
+        try
+        {
+            x = await Api.GetSingleAsync<Animal>(
+                $"api/Animals/{Id}"
+            );
+
+            if (x == null)
+            {
+                message = "Animal not found or access denied.";
+                return;
+            }
+
+            var allInvestments =
+                await Api.GetAsync<Investment>(
+                    "api/Investments"
+                ) ?? [];
+
+            investments = allInvestments
+                .Where(i => i.AnimalId == Id)
+                .OrderByDescending(i => i.RearingCycleNumber)
+                .ToList();
+
+            healthRecords =
+                await Api.GetAsync<HealthCheck>(
+                    $"api/HealthChecks/animal/{Id}"
+                ) ?? [];
+
+            foreach (var investment in investments)
+            {
+                var investmentExpenses =
+                    await Api.GetAsync<AnimalExpense>(
+                        $"api/AnimalExpenses/investment/{investment.Id}"
+                    ) ?? [];
+
+                expenses.AddRange(investmentExpenses);
+
+                var investmentPayments =
+                    await Api.GetAsync<Payment>(
+                        $"api/Payments/investment/{investment.Id}"
+                    ) ?? [];
+
+                payments.AddRange(investmentPayments);
+            }
+
+            expenses = expenses
+                .OrderByDescending(e => e.ExpenseDate)
+                .ToList();
+
+            payments = payments
+                .OrderByDescending(p => p.PaymentDate)
+                .ToList();
+
+            healthRecords = healthRecords
+                .OrderByDescending(h => h.CheckDate)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

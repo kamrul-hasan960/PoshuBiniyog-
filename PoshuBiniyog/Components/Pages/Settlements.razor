@@ -1,0 +1,188 @@
+﻿@page "/settlements"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using PoshuBiniyog.Web.Services
+@inject ApiService Api
+
+<PageTitle>Settlements</PageTitle>
+
+<div class="toolbar">
+    <div>
+        <h3>Financial Settlements</h3>
+        <p class="text-muted">
+            Investment returns and outstanding balances
+        </p>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="alert alert-danger">@message</div>
+}
+else if (settlements == null)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-primary"></div>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small class="text-muted">
+                    Investor Receivable
+                </small>
+
+                <h3>
+                    ৳@(settlements.Sum(x => x.TotalInvestorReceivable)
+                        .ToString("N2"))
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small class="text-muted">
+                    Total Paid
+                </small>
+
+                <h3 class="text-success">
+                    ৳@(settlements.Sum(x => x.AmountPaid)
+                        .ToString("N2"))
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <small class="text-muted">
+                    Outstanding Balance
+                </small>
+
+                <h3 class="text-danger">
+                    ৳@(settlements.Sum(x => x.OutstandingAmount)
+                        .ToString("N2"))
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Investment</th>
+                            <th>Type</th>
+                            <th>Receivable</th>
+                            <th>Paid</th>
+                            <th>Outstanding</th>
+                            <th>Status</th>
+                            <th>Details</th>
+
+                            <AuthorizeView Roles="Administrator">
+                                <th>Action</th>
+                            </AuthorizeView>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var x in settlements.OrderByDescending(x => x.Id))
+                        {
+                            <tr @key="x.Id">
+
+                                <td>#@x.Id</td>
+                                <td>#@x.InvestmentId</td>
+                                <td>@x.SettlementType</td>
+
+                                <td>
+                                    ৳@x.TotalInvestorReceivable.ToString("N2")
+                                </td>
+
+                                <td class="text-success">
+                                    ৳@x.AmountPaid.ToString("N2")
+                                </td>
+
+                                <td class="text-danger">
+                                    ৳@x.OutstandingAmount.ToString("N2")
+                                </td>
+
+                                <td>
+                                    <span class="badge @Badge(x.Status)">
+                                        @x.Status
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a href="@($"/settlements/{x.Id}")"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Details
+                                    </a>
+                                </td>
+
+                                <AuthorizeView Roles="Administrator">
+                                    <td>
+                                        <Review Group="Settlements"
+                                                RowId="x.Id"
+                                                InvestmentId="x.InvestmentId"
+                                                State="@x.Status"
+                                                Balance="x.OutstandingAmount" />
+                                    </td>
+                                </AuthorizeView>
+
+                            </tr>
+                        }
+
+                        @if (settlements.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="9"
+                                    class="text-center text-muted p-4">
+                                    No settlements found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Settlement>? settlements;
+    private string message = "";
+
+    private static string Badge(string status) => status switch
+    {
+        "Approved" => "bg-primary",
+        "Paid" => "bg-success",
+        "Completed" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            settlements = await Api.GetAsync<Settlement>(
+                "api/Settlements") ?? [];
+        }
+        catch
+        {
+            message = "Unable to load settlements.";
+        }
+    }
+}

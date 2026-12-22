@@ -1,0 +1,266 @@
+﻿@page "/admin/users/create"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+
+@using PoshuBiniyog.Web.Services
+@using System.ComponentModel.DataAnnotations
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>@Title</PageTitle>
+
+<section class="card editor">
+
+    <small class="eyebrow">
+        USER MANAGEMENT
+    </small>
+
+    <h2>@Title</h2>
+
+    @if (error != "")
+    {
+        <div class="alert alert-danger">
+            @error
+        </div>
+    }
+
+    @if (model != null)
+    {
+        <EditForm Model="model"
+                  OnValidSubmit="Save">
+
+            <DataAnnotationsValidator />
+
+            <ValidationSummary />
+
+            <label>
+
+                Full Name
+
+                <InputText class="form-control"
+                           @bind-Value="model.FullName"
+                           placeholder="Enter full name" />
+
+            </label>
+
+            <label>
+
+                Email Address
+
+                <InputText type="email"
+                           class="form-control"
+                           @bind-Value="model.Email"
+                           placeholder="Enter email address" />
+
+            </label>
+
+            <label>
+
+                User Role
+
+                <InputSelect class="form-select"
+                             @bind-Value="model.Role">
+
+                    <option value="Investor">
+                        Investor
+                    </option>
+
+                    <option value="FarmOwner">
+                        Farm Owner
+                    </option>
+
+                    <option value="Administrator">
+                        Administrator
+                    </option>
+
+                </InputSelect>
+
+            </label>
+
+            <label>
+
+                Phone Number
+
+                <InputText class="form-control"
+                           @bind-Value="model.Phone"
+                           maxlength="20" />
+
+            </label>
+
+            <label>
+
+                Address
+
+                <InputTextArea class="form-control"
+                               @bind-Value="model.Address"
+                               maxlength="250" />
+
+            </label>
+
+            @if (UserId == null)
+            {
+                <label>
+
+                    Password
+
+                    <InputText type="password"
+                               autocomplete="new-password"
+                               class="form-control"
+                               @bind-Value="password"
+                               maxlength="128"
+                               placeholder="Minimum 8 characters" />
+
+                </label>
+            }
+
+            <button class="btn btn-primary"
+                    type="submit"
+                    disabled="@busy">
+
+                @(busy ? "Saving..." : "Save User")
+
+            </button>
+
+            <a href="/admin/users"
+               class="btn btn-secondary ms-2">
+
+                Cancel
+
+            </a>
+
+        </EditForm>
+    }
+
+</section>
+
+@code {
+
+    [Parameter]
+    public int? UserId { get; set; }
+
+    private string Title =>
+        UserId == null
+        ? "Create New User"
+        : "Edit User";
+
+    private Profile? model;
+
+    private string password = "";
+
+    private string error = "";
+
+    private bool busy;
+
+    public class Profile
+    {
+        [Required]
+        [MaxLength(100)]
+        public string FullName { get; set; } = "";
+
+        [Required]
+        [EmailAddress]
+        [MaxLength(150)]
+        public string Email { get; set; } = "";
+
+        [Required]
+        public string Role { get; set; } = "Investor";
+
+        public string? Phone { get; set; }
+
+        public string? Address { get; set; }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        model = null;
+
+        error = "";
+
+        try
+        {
+            if (UserId == null)
+            {
+                model = new Profile();
+            }
+            else
+            {
+                model = await Api.GetSingleAsync<Profile>(
+                    $"api/Users/{UserId}"
+                );
+            }
+
+            if (model == null)
+            {
+                error = "User not found.";
+            }
+        }
+        catch
+        {
+            error = "Cannot load user.";
+        }
+    }
+
+    private async Task Save()
+    {
+        if (busy || model == null)
+            return;
+
+        if (UserId == null &&
+            (string.IsNullOrWhiteSpace(password) ||
+             password.Length < 8))
+        {
+            error = "Password must contain at least 8 characters.";
+
+            return;
+        }
+
+        busy = true;
+
+        error = "";
+
+        try
+        {
+            using var client = await Api.CreateAsync();
+
+            using var response = UserId == null
+
+                ? await client.PostAsJsonAsync(
+                    "api/Users",
+                    new
+                    {
+                        model.FullName,
+                        model.Email,
+                        model.Role,
+                        model.Phone,
+                        model.Address,
+                        PasswordHash = password
+                    }
+                )
+
+                : await client.PutAsJsonAsync(
+                    $"api/Users/{UserId}",
+                    model
+                );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/admin/users");
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(
+                    response
+                );
+            }
+        }
+        catch
+        {
+            error = "Could not save user.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

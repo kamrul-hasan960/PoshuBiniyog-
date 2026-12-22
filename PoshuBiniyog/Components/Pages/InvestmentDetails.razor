@@ -1,0 +1,242 @@
+﻿@page "/investor/investments/{Id:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Investment Details</PageTitle>
+
+<section class="card editor">
+
+    <small class="eyebrow">
+        INVESTMENT INFORMATION
+    </small>
+
+    <h2>Investment Details #@Id</h2>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert alert-info">
+            @message
+        </div>
+    }
+
+    @if (x != null)
+    {
+        <h4>Animal Information</h4>
+
+        <div class="row mt-3">
+
+            <div class="col-md-6 mb-3">
+                <strong>Animal Code</strong>
+                <p>@x.Animal?.AnimalCode</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Animal ID</strong>
+                <p>@x.AnimalId</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Animal Type</strong>
+                <p>@x.Animal?.AnimalType</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Breed</strong>
+                <p>@x.Animal?.Breed</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Age</strong>
+                <p>@x.Animal?.AgeInMonths Months</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Gender</strong>
+                <p>@x.Animal?.Gender</p>
+            </div>
+
+        </div>
+
+        <div class="alert alert-primary">
+
+            <strong>Animal Weight</strong>
+
+            <h3 class="mt-2">
+                @x.Animal?.WeightInKg KG
+            </h3>
+
+        </div>
+
+        <hr />
+
+        <h4>Financial Information</h4>
+
+        <div class="row mt-3">
+
+            <div class="col-md-6 mb-3">
+                <strong>Purchase Price</strong>
+                <p>৳@x.PurchasePrice.ToString("N2")</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Investment Date</strong>
+                <p>@x.InvestmentDate.ToString("dd MMM yyyy")</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Rearing Cycle</strong>
+                <p>@x.RearingCycleNumber</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Minimum Investment Period</strong>
+                <p>6 Months</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Investor Profit Share</strong>
+                <p>@x.InvestorProfitShare%</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Farm Owner Profit Share</strong>
+                <p>@x.FarmerProfitShare%</p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Status</strong>
+
+                <p>
+                    <span class="badge bg-primary">
+                        @x.Status
+                    </span>
+                </p>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <strong>Terms Accepted</strong>
+                <p>@(x.TermsAccepted ? "Yes" : "No")</p>
+            </div>
+
+        </div>
+
+        <hr />
+
+        <h4>Accepted Investment Terms</h4>
+
+        @if (termsLoading)
+        {
+            <p>Loading accepted terms...</p>
+        }
+        else if (terms == null)
+        {
+            <div class="alert alert-warning">
+                No saved investment terms found.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-light border">
+
+                <p>
+                    <strong>Terms Version:</strong>
+                    @terms.Version
+                </p>
+
+                <p>
+                    <strong>Acceptance Status:</strong>
+                    @(terms.IsAccepted ? "Accepted" : "Not Accepted")
+                </p>
+
+                <p>
+                    <strong>Acceptance Date:</strong>
+                    @(terms.AcceptedAt?.ToString("dd MMM yyyy HH:mm") ?? "N/A")
+                </p>
+
+                <p>
+                    <strong>Minimum Period:</strong>
+                    @terms.MinimumInvestmentMonths Months
+                </p>
+
+                <p>
+                    <strong>Investor Share:</strong>
+                    @terms.InvestorProfitShare%
+                </p>
+
+                <p>
+                    <strong>Farmer Share:</strong>
+                    @terms.FarmerProfitShare%
+                </p>
+
+                <hr />
+
+                <p style="white-space: pre-line">
+                    @terms.TermsAndConditions
+                </p>
+
+            </div>
+        }
+    }
+
+    <a class="btn btn-secondary mt-3"
+       href="/investor/investments">
+
+        Back to Investments
+
+    </a>
+
+</section>
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private Investment? x;
+
+    private InvestmentTerm? terms;
+
+    private string message = "";
+
+    private bool termsLoading;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        x = null;
+        terms = null;
+
+        message = "Loading investment information...";
+        termsLoading = true;
+
+        try
+        {
+            x = await Api.GetSingleAsync<Investment>(
+                $"api/Investments/{Id}"
+            );
+
+            if (x == null)
+            {
+                message = "Investment not found or access denied.";
+                return;
+            }
+
+            message = "";
+
+            terms = await Api.GetSingleAsync<InvestmentTerm>(
+                $"api/InvestmentTerms/investment/{Id}"
+            );
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            termsLoading = false;
+        }
+    }
+}

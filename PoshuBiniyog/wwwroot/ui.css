@@ -1,0 +1,747 @@
+﻿/* POSHU BINIYOG - UI REFINEMENTS */
+
+:root {
+    --bs-body-font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    --bs-body-font-size: 15px;
+    --bs-body-line-height: 1.5;
+    --muted: #66766b;
+    --radius: 8px;
+    --shadow: none;
+    --shadow-hover: none;
+    --sidebar-width: 250px;
+}
+
+body {
+    font-family: var(--bs-body-font-family);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.3;
+}
+
+h1 {
+    font-size: 30px;
+}
+
+h2 {
+    font-size: 25px;
+}
+
+h3 {
+    font-size: 21px;
+}
+
+h4 {
+    font-size: 18px;
+}
+
+h5, h6 {
+    font-size: 16px;
+}
+
+strong, b {
+    font-weight: 600;
+}
+
+/* APPLICATION LAYOUT */
+
+.app-content {
+    padding: 28px 30px 38px;
+}
+
+.page-container {
+    max-width: 1320px;
+}
+
+.app-topbar {
+    min-height: 66px;
+    padding: 10px 30px;
+}
+
+.topbar-heading small,
+.brand-text small,
+.landing-brand-name small,
+.sidebar-bottom {
+    display: none;
+}
+
+.topbar-heading strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.user-info strong {
+    font-size: 14px;
+}
+
+.user-info small {
+    font-size: 12px;
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    font-weight: 600;
+}
+
+.logout-button {
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 6px;
+}
+
+.app-footer {
+    padding: 14px 30px;
+}
+
+    .app-footer small,
+    .app-footer span {
+        font-size: 12px;
+    }
+
+/* SIDEBAR */
+
+.sidebar-brand {
+    padding: 22px 18px;
+}
+
+.brand-logo,
+.landing-brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.brand-text strong {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.sidebar-nav {
+    padding: 0 12px 18px;
+}
+
+.sidebar-divider {
+    margin: 0 18px 8px;
+}
+
+.nav-section-label {
+    padding: 16px 12px 5px;
+    font-size: 11px;
+    letter-spacing: .3px;
+    font-weight: 600;
+}
+
+.sidebar-link {
+    min-height: 39px;
+    margin: 2px 0;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    font-weight: 400;
+    border-left: 2px solid transparent;
+}
+
+    .sidebar-link.active {
+        box-shadow: none;
+        border-left-color: #d8ae60;
+        font-weight: 600;
+    }
+
+    .sidebar-link .nav-icon {
+        display: none;
+    }
+
+/* PAGE HEADINGS */
+
+.toolbar,
+.dashboard-heading,
+.animal-form-heading {
+    margin-bottom: 20px;
+}
+
+    .toolbar h2,
+    .dashboard-heading h2,
+    .editor h2,
+    .animal-form-heading h2 {
+        font-size: 25px;
+        font-weight: 600;
+        letter-spacing: normal;
+    }
+
+    .toolbar p,
+    .dashboard-heading p,
+    .animal-form-heading p {
+        font-size: 14px;
+        margin-bottom: 0;
+    }
+
+    .toolbar .eyebrow,
+    .editor > .eyebrow,
+    .account > .eyebrow,
+    .dashboard-heading .eyebrow,
+    .animal-form-heading .eyebrow {
+        display: none;
+    }
+
+.eyebrow {
+    font-weight: 600;
+    letter-spacing: .2px;
+    font-size: 12px;
+}
+
+/* DASHBOARD */
+
+.stats-grid {
+    gap: 16px;
+    margin: 18px 0 26px;
+}
+
+.stat-card {
+    min-height: 120px;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: none;
+    border-top: 3px solid var(--primary);
+    transition: border-color .15s ease;
+}
+
+    .stat-card::before {
+        display: none;
+    }
+
+    .stat-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+.stat-label {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: normal;
+}
+
+.stat-value {
+    font-size: 30px;
+    font-weight: 600;
+}
+
+    .stat-value.money {
+        font-size: clamp(20px, 2vw, 27px);
+    }
+
+/* CARDS */
+
+.card,
+.table-responsive,
+.tiles > article,
+.tiles > a {
+    border-radius: 8px;
+    box-shadow: none !important;
+}
+
+.card-body {
+    padding: 20px;
+}
+
+.card h3 {
+    font-size: 20px;
+}
+
+.card h6 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: normal;
+}
+
+.tiles {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+}
+
+    .tiles > article,
+    .tiles > a {
+        padding: 18px;
+    }
+
+        .tiles > article:hover,
+        .tiles > a:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+    .tiles article p {
+        font-size: 14px;
+    }
+
+    .tiles article h3,
+    .tiles article h4 {
+        font-size: 19px;
+    }
+
+/* BUTTONS */
+
+.btn,
+.landing-login,
+.landing-register,
+.landing-primary-btn,
+.landing-secondary-btn {
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 9px 16px;
+    line-height: 1.45;
+}
+
+.btn-sm {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.btn-lg {
+    padding: 12px 20px;
+    font-size: 16px;
+}
+
+.btn-primary:hover,
+.landing-primary-btn:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--primary);
+    --bs-btn-border-color: var(--primary);
+    --bs-btn-hover-bg: var(--primary-dark);
+    --bs-btn-active-bg: var(--primary-dark);
+    --bs-btn-active-border-color: var(--primary-dark);
+    --bs-btn-focus-shadow-rgb: 40,118,83;
+}
+
+.btn:focus-visible,
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+/* FORMS */
+
+.form-control,
+.form-select {
+    min-height: 42px;
+    font-size: 14px;
+    border-radius: 6px;
+    padding: 9px 12px;
+}
+
+.form-select {
+    padding-right: 36px;
+}
+
+.form-label,
+.fields > label,
+.animal-field > label,
+.editor form > label,
+.account form > label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.fields > label,
+.animal-field {
+    min-width: 0;
+    margin-bottom: 16px;
+}
+
+    .animal-field > label {
+        display: block;
+        margin-bottom: 6px;
+    }
+
+.editor form > label {
+    display: block;
+    margin-bottom: 16px;
+}
+
+    .editor form > label > .form-control {
+        margin-top: 6px;
+    }
+
+.editor {
+    padding: 24px;
+    margin: 0 auto 20px;
+}
+
+/* TABLES */
+
+.table thead th {
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.table tbody td {
+    padding: 12px 14px;
+    font-size: 14px;
+}
+
+/* BADGES AND ALERTS */
+
+.badge {
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 5px;
+}
+
+.alert {
+    font-size: 14px;
+    border-radius: 6px;
+}
+
+.validation-message,
+.validation-errors {
+    font-size: 13px;
+}
+
+/* ANIMAL AND REPORT FORMS */
+
+.animal-form-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.animal-form-loading {
+    padding: 32px 0;
+    text-align: center;
+}
+
+.animal-back-button {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.image-upload-control {
+    border-radius: 6px;
+}
+
+    .image-upload-control input[type="file"] {
+        font-size: 14px;
+    }
+
+/* LOGIN AND REGISTRATION */
+
+.landing-main:has(> .account) {
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+}
+
+.account {
+    width: min(100%, 460px);
+    margin: 24px auto;
+    padding: 30px;
+    border-radius: 8px;
+}
+
+    .account h1 {
+        font-size: 26px;
+        font-weight: 600;
+        margin: 0 0 8px;
+    }
+
+    .account form > label:not(.form-label) {
+        margin-bottom: 16px;
+    }
+
+        .account form > label:not(.form-label) > .form-control {
+            margin-top: 6px;
+        }
+
+/* LANDING PAGE */
+
+.landing-nav-link {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.landing-brand-name strong {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.landing-hero.home-intro {
+    display: block;
+    min-height: 0;
+    padding: 72px 12px 48px;
+    text-align: center;
+}
+
+.home-intro .landing-hero-content {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.home-intro h1 {
+    font-size: clamp(32px, 4.6vw, 48px);
+    font-weight: 600;
+    letter-spacing: -.6px;
+    margin: 0 0 16px;
+    line-height: 1.2;
+}
+
+.home-intro .landing-description {
+    font-size: 16px;
+    line-height: 1.65;
+    margin: 0 auto 24px;
+}
+
+.home-intro .landing-hero-actions {
+    justify-content: center;
+}
+
+.home-terms {
+    width: min(100%, 660px);
+    max-width: 660px;
+    margin: 0 auto 42px;
+    padding: 24px;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+    .home-terms h2 {
+        font-size: 21px;
+        margin-bottom: 16px;
+    }
+
+    .home-terms .landing-profit-bar {
+        height: 8px;
+        margin: 18px 0;
+    }
+
+    .home-terms .landing-profit-item small,
+    .home-terms .landing-period small,
+    .home-terms .landing-summary-note {
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+    .home-terms .landing-profit-item strong {
+        font-size: 25px;
+        font-weight: 600;
+    }
+
+    .home-terms .landing-period strong {
+        font-size: 15px;
+    }
+
+    .home-terms .landing-summary-note {
+        padding: 0;
+        background: transparent;
+    }
+
+    .home-terms .landing-summary-divider {
+        margin: 18px 0;
+    }
+
+.landing-features,
+.landing-process {
+    padding: 36px 0;
+}
+
+.landing-section-heading {
+    margin-bottom: 20px;
+}
+
+    .landing-section-heading h2 {
+        font-size: 25px;
+        font-weight: 600;
+    }
+
+.landing-feature-card,
+.landing-process-card {
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+    .landing-feature-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .landing-feature-card h3,
+    .landing-process-card h3 {
+        font-size: 17px;
+    }
+
+    .landing-feature-card p,
+    .landing-process-card p {
+        font-size: 14px;
+        line-height: 1.55;
+    }
+
+/* TABLET RESPONSIVE */
+
+@media (max-width: 991.98px) {
+
+    .app-content {
+        padding: 22px 20px 30px;
+    }
+
+    .app-topbar {
+        padding: 10px 20px;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .landing-nav-container {
+        flex-wrap: wrap;
+        padding: 12px 0;
+        gap: 12px;
+    }
+
+    .landing-nav {
+        display: flex;
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+
+    .landing-auth {
+        margin-left: auto;
+    }
+
+    .landing-login,
+    .landing-register {
+        padding: 7px 10px;
+        font-size: 13px;
+    }
+
+    .landing-hero.home-intro {
+        padding: 42px 0 28px;
+    }
+
+    .home-terms {
+        padding: 20px;
+        margin-bottom: 28px;
+    }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 576px) {
+
+    .app-content {
+        padding: 18px 14px 24px;
+    }
+
+    .app-topbar {
+        padding: 10px 14px;
+    }
+
+    .topbar-heading strong {
+        font-size: 13px;
+    }
+
+    .topbar-left,
+    .topbar-right {
+        gap: 9px;
+    }
+
+    .editor,
+    .account {
+        padding: 20px;
+    }
+
+    .stat-card {
+        padding: 16px;
+    }
+
+    .table thead th,
+    .table tbody td {
+        padding: 10px;
+    }
+
+    .app-footer {
+        padding: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    html {
+        scroll-behavior: auto;
+    }
+
+    .sidebar-link,
+    .stat-card,
+    .tiles > article,
+    .btn {
+        transition: none;
+    }
+}
+/* FIXED LANDING PAGE NAVBAR */
+
+.landing-header {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    z-index: 1020;
+    background: #ffffff;
+}
+
+/* STICKY DASHBOARD TOPBAR */
+
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #ffffff;
+}
+
+/* FIXED SIDEBAR */
+
+.app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 1040;
+}
+
+/* LANDING PAGE SECTION SCROLL */
+
+#features,
+#how-it-works {
+    scroll-margin-top: 100px;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 700px) {
+
+    #features,
+    #how-it-works {
+        scroll-margin-top: 150px;
+    }
+}

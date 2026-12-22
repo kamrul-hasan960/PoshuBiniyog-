@@ -1,0 +1,334 @@
+﻿@page "/settlements/{Id:int}"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Settlement Details</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">FINANCIAL MANAGEMENT</small>
+
+        <h2>Settlement Details</h2>
+
+        <p class="text-muted">
+            Complete investment financial statement.
+        </p>
+    </div>
+
+    <a href="/settlements"
+       class="btn btn-outline-primary">
+        Back to Settlements
+    </a>
+
+</div>
+
+@if (loading)
+{
+    <div class="alert alert-info">
+        Loading settlement...
+    </div>
+}
+else if (item == null)
+{
+    <div class="alert alert-warning">
+        @message
+    </div>
+}
+else
+{
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+                    <small class="text-muted">Settlement ID</small>
+                    <h5>#@item.Id</h5>
+                </div>
+
+                <div class="col-md-3">
+                    <small class="text-muted">Investment ID</small>
+                    <h5>#@item.InvestmentId</h5>
+                </div>
+
+                <div class="col-md-3">
+                    <small class="text-muted">Settlement Type</small>
+                    <h5>@item.SettlementType</h5>
+                </div>
+
+                <div class="col-md-3">
+                    <small class="text-muted">Status</small>
+
+                    <h5>
+                        <span class="badge @Badge(item.Status)">
+                            @item.Status
+                        </span>
+                    </h5>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <h5 class="mb-3">
+                        Cost and Sale Summary
+                    </h5>
+
+                    <table class="table">
+
+                        <tbody>
+
+                            <tr>
+                                <td>Purchase Cost</td>
+                                <td class="text-end">
+                                    @Money(item.PurchaseCost)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Total Care Expenses</td>
+                                <td class="text-end">
+                                    @Money(item.TotalCareExpenses)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Sale Amount</td>
+                                <td class="text-end">
+                                    @Money(item.SaleAmount)
+                                </td>
+                            </tr>
+
+                            <tr class="fw-bold">
+                                <td>Net Profit / Loss</td>
+
+                                <td class="text-end @(item.NetProfit >= 0
+                                    ? "text-success"
+                                    : "text-danger")">
+
+                                    @Money(item.NetProfit)
+
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <h5 class="mb-3">
+                        Profit and Loss Distribution
+                    </h5>
+
+                    <table class="table">
+
+                        <tbody>
+
+                            <tr>
+                                <td>Investor Capital Return</td>
+                                <td class="text-end">
+                                    @Money(item.InvestorCapitalReturn)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Investor Profit</td>
+                                <td class="text-end text-success">
+                                    @Money(item.InvestorProfit)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Farmer Profit</td>
+                                <td class="text-end text-success">
+                                    @Money(item.FarmerProfit)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Investor Loss</td>
+                                <td class="text-end text-danger">
+                                    @Money(item.InvestorLoss)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Farmer Reimbursement</td>
+                                <td class="text-end">
+                                    @Money(item.FarmerReimbursement)
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Unspent Funds Return</td>
+                                <td class="text-end">
+                                    @Money(item.UnspentFundsReturn)
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-12">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <h5 class="mb-4">
+                        Investor Payment Summary
+                    </h5>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+
+                            <div class="bg-light rounded p-3">
+
+                                <small>Total Receivable</small>
+
+                                <h4>
+                                    @Money(item.TotalInvestorReceivable)
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="bg-light rounded p-3">
+
+                                <small>Amount Paid</small>
+
+                                <h4 class="text-success">
+                                    @Money(item.AmountPaid)
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="bg-light rounded p-3">
+
+                                <small>Outstanding Balance</small>
+
+                                <h4 class="text-danger">
+                                    @Money(item.OutstandingAmount)
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <hr />
+
+                    <p>
+                        <strong>Created:</strong>
+                        @item.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                    </p>
+
+                    @if (item.ApprovedAt.HasValue)
+                    {
+                        <p>
+                            <strong>Approved:</strong>
+                            @item.ApprovedAt.Value.ToString("dd MMM yyyy, hh:mm tt")
+                        </p>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private Settlement? item;
+
+    private bool loading = true;
+
+    private string message = "";
+
+    private static string Money(decimal amount)
+    {
+        return $"৳{amount:N2}";
+    }
+
+    private static string Badge(string status) => status switch
+    {
+        "Approved" => "bg-primary",
+        "Completed" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        item = null;
+        message = "";
+
+        try
+        {
+            item = await Api.GetSingleAsync<Settlement>(
+                $"api/Settlements/{Id}"
+            );
+
+            if (item == null)
+                message = "Settlement not found.";
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

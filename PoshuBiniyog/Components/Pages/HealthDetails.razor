@@ -1,0 +1,148 @@
+﻿@page "/health-records/{Id:int}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using PoshuBiniyog.Web.Services
+@inject ApiService Api
+
+<PageTitle>Health Record Details</PageTitle>
+
+<div class="toolbar">
+    <div>
+        <h3>Health Record Details</h3>
+        <p class="text-muted">
+            Veterinary examination and medical information
+        </p>
+    </div>
+
+    <a href="/health-records"
+       class="btn btn-outline-primary">
+        Back to Records
+    </a>
+</div>
+
+@if (loading)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-primary"></div>
+        <p>Loading health record...</p>
+    </div>
+}
+else if (record == null)
+{
+    <div class="alert alert-warning">
+        @message
+    </div>
+}
+else
+{
+    <section class="card editor shadow-sm">
+        <div class="card-body">
+
+            <h4 class="mb-4">
+                Health Record #@record.Id
+            </h4>
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <small class="text-muted">Animal ID</small>
+                    <h5>#@record.AnimalId</h5>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Investment ID</small>
+                    <h5>#@record.InvestmentId</h5>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Check Date</small>
+                    <h5>
+                        @record.CheckDate.ToString("dd MMM yyyy")
+                    </h5>
+                </div>
+
+                <div class="col-md-6">
+                    <small class="text-muted">Veterinarian</small>
+                    <h5>
+                        @(record.VeterinarianName ?? "Not provided")
+                    </h5>
+                </div>
+
+                <div class="col-12">
+                    <hr />
+                    <h5>Medical Findings</h5>
+
+                    <div class="bg-light rounded p-3">
+                        @record.Findings
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <h5>Recommended Follow-up</h5>
+
+                    <div class="bg-light rounded p-3">
+                        @(record.RecommendedFollowUp ??
+                            "No follow-up provided")
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(record.ReportImagePath))
+                {
+                    <div class="col-12">
+                        <h5>Medical Report</h5>
+                        <img src="@record.ReportImagePath"
+                             alt="Health report"
+                             class="img-fluid rounded border"
+                             style="max-height:420px;object-fit:contain;" />
+                    </div>
+                }
+
+                <div class="col-12">
+                    <small class="text-muted">
+                        Recorded on
+                        @record.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                    </small>
+                </div>
+
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private HealthCheck? record;
+    private bool loading = true;
+    private string message = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        record = null;
+        message = "";
+
+        try
+        {
+            record = await Api.GetSingleAsync<HealthCheck>(
+                $"api/HealthChecks/{Id}");
+
+            if (record == null)
+            {
+                message = "Health record not found.";
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            message = ex.Message;
+        }
+        catch
+        {
+            message = "Unable to load health record.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

@@ -1,0 +1,122 @@
+﻿@page "/investor-dashboard"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor")]
+
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Investor Dashboard</PageTitle>
+
+<div class="dashboard-page">
+
+    <div class="dashboard-heading">
+        <h2>Investor Dashboard</h2>
+    </div>
+
+    @if (loading)
+    {
+        <div class="dashboard-loading">
+
+            <div class="spinner-border text-success"></div>
+
+            <p>Loading statistics...</p>
+
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger">
+
+            <p class="mb-2">
+                Unable to load statistics. @error
+            </p>
+
+            <button class="btn btn-sm btn-outline-danger"
+                    @onclick="LoadDashboard">
+                Try Again
+            </button>
+
+        </div>
+    }
+    else
+    {
+        <div class="stats-grid"
+             style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));">
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Total Investments
+                </div>
+
+                <div class="stat-value">
+                    @investments.Count
+                </div>
+
+            </div>
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Active Investments
+                </div>
+
+                <div class="stat-value">
+                    @(investments.Count(x => x.Status == "Active"))
+                </div>
+
+            </div>
+
+            <div class="stat-card" style="min-height:120px;">
+
+                <div class="stat-label">
+                    Total Purchase Value
+                </div>
+
+                <div class="stat-value money">
+                    ৳@(investments.Sum(x => x.PurchasePrice).ToString("N2"))
+                </div>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+
+    private List<Investment> investments = [];
+
+    private bool loading = true;
+
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboard();
+    }
+
+    private async Task LoadDashboard()
+    {
+        loading = true;
+        error = "";
+
+        try
+        {
+            investments = await Api.GetAsync<Investment>(
+                "api/Investments"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

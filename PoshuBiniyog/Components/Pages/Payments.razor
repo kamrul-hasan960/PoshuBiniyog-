@@ -1,0 +1,214 @@
+﻿@page "/payments"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor,Administrator,FarmOwner")]
+
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Payment Management</PageTitle>
+
+<div class="toolbar">
+    <div>
+        <small class="eyebrow">FINANCIAL MANAGEMENT</small>
+        <h2>Payment History</h2>
+        <p class="text-muted">Track and manage payment transactions.</p>
+    </div>
+
+    <AuthorizeView Roles="Investor">
+        <a href="/payments/create" class="btn btn-primary">
+            + Make Payment
+        </a>
+    </AuthorizeView>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="alert alert-danger">@message</div>
+}
+else if (payments == null)
+{
+    <div class="text-center p-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="mt-2">Loading payments...</p>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <small class="text-muted">Total Payments</small>
+                <h3 class="mt-2">@payments.Count</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <small class="text-muted">Verified Amount</small>
+                <h3 class="text-success mt-2">
+                    ৳@(VerifiedAmount.ToString("N2"))
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <small class="text-muted">Pending Payments</small>
+                <h3 class="text-warning mt-2">
+                    @PendingCount
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+
+            <input class="form-control mb-3"
+                   placeholder="Search payment or transaction..."
+                   @bind="search"
+                   @bind:event="oninput" />
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Investment</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                            <th>Date</th>
+                            <th>Status</th>
+
+                            <AuthorizeView Roles="Administrator">
+                                <th>Action</th>
+                            </AuthorizeView>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var x in Filtered)
+                        {
+                            <tr @key="x.Id">
+
+                                <td>#@x.Id</td>
+                                <td>#@x.InvestmentId</td>
+                                <td>@x.PaymentType</td>
+
+                                <td class="fw-semibold">
+                                    ৳@x.Amount.ToString("N2")
+                                </td>
+
+                                <td>@x.PaymentMethod</td>
+
+                                <td>
+                                    @(x.TransactionReference ?? "-")
+                                </td>
+
+                                <td>
+                                    @x.PaymentDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    <span class="badge @Badge(x.Status)">
+                                        @x.Status
+                                    </span>
+                                </td>
+
+                                <AuthorizeView Roles="Administrator">
+                                    <td>
+                                        @if (x.Status == "Pending")
+                                        {
+                                            <Review Group="Payments"
+                                                    RowId="x.Id"
+                                                    InvestmentId="x.InvestmentId"
+                                                    State="@x.Status" />
+                                        }
+                                    </td>
+                                </AuthorizeView>
+
+                            </tr>
+                        }
+
+                        @if (!Filtered.Any())
+                        {
+                            <tr>
+                                <td colspan="9"
+                                    class="text-center p-4 text-muted">
+                                    No payment records found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+
+    private List<Payment>? payments;
+
+    private string search = "";
+    private string message = "";
+
+    private decimal VerifiedAmount =>
+        (payments ?? [])
+            .Where(x => x.Status == "Verified")
+            .Sum(x => x.Amount);
+
+    private int PendingCount =>
+        (payments ?? [])
+            .Count(x => x.Status == "Pending");
+
+    private IEnumerable<Payment> Filtered =>
+        (payments ?? [])
+            .Where(x =>
+                string.IsNullOrWhiteSpace(search) ||
+                x.Id.ToString().Contains(search) ||
+                x.InvestmentId.ToString().Contains(search) ||
+                x.PaymentType.Contains(
+                    search,
+                    StringComparison.OrdinalIgnoreCase) ||
+                x.Status.Contains(
+                    search,
+                    StringComparison.OrdinalIgnoreCase) ||
+                (x.TransactionReference ?? "").Contains(
+                    search,
+                    StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.PaymentDate);
+
+    private static string Badge(string status) => status switch
+    {
+        "Verified" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            payments = await Api.GetAsync<Payment>(
+                "api/Payments"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+    }
+}

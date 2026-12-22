@@ -1,0 +1,239 @@
+﻿@page "/"
+@layout PublicLayout
+
+<PageTitle>Poshu Biniyog - Livestock Investment</PageTitle>
+
+<div class="landing-page">
+
+    <section class="landing-hero home-intro">
+
+        <div class="landing-hero-content">
+
+            <h1>Livestock investment management</h1>
+
+            <p class="landing-description">
+                Choose livestock, track monthly care expenses and health
+                records, and review your investment settlement in one place.
+            </p>
+
+            <div class="landing-hero-actions">
+
+                <AuthorizeView Context="heroAuth">
+
+                    <NotAuthorized Context="visitor">
+
+                        <a href="/register"
+                           class="landing-primary-btn">
+                            Create an Account
+                        </a>
+
+                        <a href="/login"
+                           class="landing-secondary-btn">
+                            Login
+                        </a>
+
+                    </NotAuthorized>
+
+                    <Authorized Context="member">
+
+                        @if (member.User.IsInRole("Administrator"))
+                        {
+                            <a href="/admin-dashboard"
+                               class="landing-primary-btn">
+                                Admin Dashboard
+                            </a>
+                        }
+                        else if (member.User.IsInRole("Investor"))
+                        {
+                            <a href="/investor-dashboard"
+                               class="landing-primary-btn">
+                                My Dashboard
+                            </a>
+                        }
+                        else if (member.User.IsInRole("FarmOwner"))
+                        {
+                            <a href="/farmer-dashboard"
+                               class="landing-primary-btn">
+                                Farm Dashboard
+                            </a>
+                        }
+
+                    </Authorized>
+
+                </AuthorizeView>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Investment Terms -->
+
+    <section class="landing-summary home-terms"
+             aria-labelledby="terms-title">
+
+        <h2 id="terms-title">
+            Investment terms
+        </h2>
+
+        <div class="landing-profit-bar"
+             aria-hidden="true">
+
+            <div class="landing-investor-bar"></div>
+
+            <div class="landing-farmer-bar"></div>
+
+        </div>
+
+        <div class="landing-profit-details">
+
+            <div class="landing-profit-item">
+
+                <span class="landing-dot investor-dot"></span>
+
+                <div>
+                    <small>Investor profit share</small>
+                    <strong>60%</strong>
+                </div>
+
+            </div>
+
+            <div class="landing-profit-item">
+
+                <span class="landing-dot farmer-dot"></span>
+
+                <div>
+                    <small>Farm owner profit share</small>
+                    <strong>40%</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="landing-summary-divider"></div>
+
+        <div class="landing-period">
+
+            <div>
+
+                <strong>
+                    Minimum investment period: 6 months
+                </strong>
+
+                <small>
+                    From the animal purchase date.
+                </small>
+
+            </div>
+
+        </div>
+
+        <p class="landing-summary-note mb-0">
+
+            Profit sharing applies only if the sale generates
+            a net profit. Actual care expenses are accounted
+            for separately.
+
+        </p>
+
+    </section>
+
+    <!-- Features -->
+
+    <section class="landing-features" id="features">
+
+        <div class="landing-section-heading">
+            <h2>Features</h2>
+        </div>
+
+        <div class="landing-feature-grid">
+
+            <article class="landing-feature-card">
+
+                <h3>Animal records</h3>
+
+                <p>
+                    View livestock details, prices and
+                    assigned farm owners.
+                </p>
+
+            </article>
+
+            <article class="landing-feature-card">
+
+                <h3>Care and health</h3>
+
+                <p>
+                    Review documented care expenses
+                    and health check records.
+                </p>
+
+            </article>
+
+            <article class="landing-feature-card">
+
+                <h3>Investment records</h3>
+
+                <p>
+                    Track payments, investment status
+                    and final settlements.
+                </p>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- Investment Process -->
+
+    <section class="landing-process" id="how-it-works">
+
+        <div class="landing-section-heading">
+
+            <h2>How it works</h2>
+
+        </div>
+
+        <div class="landing-process-grid">
+
+            <article class="landing-process-card">
+
+                <h3>Choose an animal</h3>
+
+                <p>
+                    Review the purchase price
+                    and investment terms.
+                </p>
+
+            </article>
+
+            <article class="landing-process-card">
+
+                <h3>Monitor animal care</h3>
+
+                <p>
+                    Follow expenses and
+                    regular health checks.
+                </p>
+
+            </article>
+
+            <article class="landing-process-card">
+
+                <h3>Review settlement</h3>
+
+                <p>
+                    Review the sale, costs
+                    and final profit or loss.
+                </p>
+
+            </article>
+
+        </div>
+
+    </section>
+
+</div>

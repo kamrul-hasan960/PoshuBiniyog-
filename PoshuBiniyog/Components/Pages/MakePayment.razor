@@ -1,0 +1,354 @@
+﻿@page "/payments/create"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor")]
+
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Make Payment</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">INVESTOR PAYMENT</small>
+        <h2>Make Payment</h2>
+
+        <p class="text-muted">
+            Submit investment or monthly care payments.
+        </p>
+    </div>
+
+    <a href="/payments" class="btn btn-outline-primary">
+        Payment History
+    </a>
+
+</div>
+
+<section class="card editor shadow-sm">
+
+    <div class="card-body">
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="alert alert-danger">
+                @message
+            </div>
+        }
+
+        <EditForm Model="payment" OnValidSubmit="Save">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Select Investment
+                </label>
+
+                <Investments Picker="true"
+                             Selected="Choose" />
+
+            </div>
+
+            @if (selected != null)
+            {
+                <div class="alert alert-info">
+
+                    <strong>Animal:</strong>
+                    @selected.Animal?.AnimalCode
+
+                    <br />
+
+                    <strong>Purchase Price:</strong>
+                    ৳@selected.PurchasePrice.ToString("N2")
+
+                    <br />
+
+                    <strong>Investment Date:</strong>
+                    @selected.InvestmentDate.ToString("dd MMM yyyy")
+
+                </div>
+            }
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Payment Type
+                </label>
+
+                <InputSelect class="form-select"
+                             @bind-Value="payment.PaymentType"
+                             @bind-Value:after="ChangeType">
+
+                    <option value="Investment">
+                        Investment Payment
+                    </option>
+
+                    <option value="CareExpense">
+                        Monthly Care Expense
+                    </option>
+
+                </InputSelect>
+
+            </div>
+
+            @if (payment.PaymentType == "CareExpense")
+            {
+                <div class="mb-3">
+
+                    <label class="form-label">
+                        Approved Expense
+                    </label>
+
+                    <InputSelect class="form-select"
+                                 @bind-Value="payment.ExpenseId"
+                                 @bind-Value:after="SelectExpense">
+
+                        <option value="">
+                            Select Expense
+                        </option>
+
+                        @foreach (var x in AvailableExpenses)
+                        {
+                            <option value="@x.Id">
+                                #@x.Id - @x.ExpenseCategory -
+                                ৳@x.Amount.ToString("N2")
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                </div>
+            }
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Amount (৳)
+                </label>
+
+                <InputNumber class="form-control"
+                             @bind-Value="payment.Amount"
+                             min="0.01"
+                             step="0.01" />
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Payment Method
+                </label>
+
+                <InputSelect class="form-select"
+                             @bind-Value="payment.PaymentMethod">
+
+                    <option value="">Select Method</option>
+                    <option value="Bank">Bank Transfer</option>
+                    <option value="MobileBanking">Mobile Banking</option>
+                    <option value="Cash">Cash</option>
+
+                </InputSelect>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Transaction Reference
+                </label>
+
+                <InputText class="form-control"
+                           @bind-Value="payment.TransactionReference"
+                           maxlength="100"
+                           placeholder="Transaction ID" />
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Payment Date
+                </label>
+
+                <InputDate class="form-control"
+                           @bind-Value="payment.PaymentDate" />
+
+            </div>
+
+            <div class="alert alert-info">
+                Your payment will remain pending until verified by the Administrator.
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    disabled="@(busy || selected == null)">
+
+                @(busy ? "Submitting..." : "Submit Payment")
+
+            </button>
+
+            <a href="/payments"
+               class="btn btn-secondary ms-2">
+                Cancel
+            </a>
+
+        </EditForm>
+
+    </div>
+
+</section>
+
+@code {
+
+    private Investment? selected;
+
+    private List<AnimalExpense> expenses = [];
+
+    private Payment payment = new()
+    {
+        PaymentType = "Investment",
+        PaymentDate = DateTime.Today
+    };
+
+    private bool busy;
+
+    private string message = "";
+
+    private IEnumerable<AnimalExpense> AvailableExpenses =>
+        expenses.Where(x =>
+            x.InvestmentId == selected?.Id &&
+            x.Status == "Approved");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            expenses = await Api.GetAsync<AnimalExpense>(
+                "api/AnimalExpenses"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+    }
+
+    private void Choose(Investment? investment)
+    {
+        selected = investment;
+
+        payment.InvestmentId = investment?.Id ?? 0;
+        payment.ExpenseId = null;
+        payment.Amount = 0;
+
+        if (payment.PaymentType == "Investment" &&
+            investment != null)
+        {
+            payment.Amount = investment.PurchasePrice;
+        }
+    }
+
+    private void ChangeType()
+    {
+        payment.ExpenseId = null;
+        payment.Amount = 0;
+
+        if (payment.PaymentType == "Investment" &&
+            selected != null)
+        {
+            payment.Amount = selected.PurchasePrice;
+        }
+    }
+
+    private void SelectExpense()
+    {
+        var expense = AvailableExpenses
+            .FirstOrDefault(x => x.Id == payment.ExpenseId);
+
+        payment.Amount = expense?.Amount ?? 0;
+    }
+
+    private async Task Save()
+    {
+        if (busy)
+            return;
+
+        message = "";
+
+        if (selected == null)
+        {
+            message = "Please select an investment.";
+            return;
+        }
+
+        if (payment.Amount <= 0)
+        {
+            message = "Enter a valid payment amount.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(payment.PaymentMethod))
+        {
+            message = "Select a payment method.";
+            return;
+        }
+
+        if (payment.PaymentDate.Date > DateTime.Today ||
+            payment.PaymentDate.Date < selected.InvestmentDate.Date)
+        {
+            message = "Invalid payment date.";
+            return;
+        }
+
+        if (payment.PaymentType == "CareExpense" &&
+            !AvailableExpenses.Any(x => x.Id == payment.ExpenseId))
+        {
+            message = "Select an approved expense.";
+            return;
+        }
+
+        busy = true;
+
+        try
+        {
+            var request = new
+            {
+                InvestmentId = selected.Id,
+                ExpenseId = payment.PaymentType == "CareExpense"
+                    ? payment.ExpenseId
+                    : null,
+                PaymentType = payment.PaymentType,
+                Amount = payment.Amount,
+                PaymentMethod = payment.PaymentMethod,
+                TransactionReference = payment.TransactionReference,
+                PaymentDate = payment.PaymentDate
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/Payments",
+                request
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/payments");
+            }
+            else
+            {
+                message = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

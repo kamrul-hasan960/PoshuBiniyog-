@@ -1,0 +1,196 @@
+﻿@page "/register"
+@layout PublicLayout
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Register - Poshu Biniyog</PageTitle>
+
+<section class="card account">
+
+    <small class="eyebrow">
+        INVESTOR REGISTRATION
+    </small>
+
+    <h1>Create an Account</h1>
+
+    <p class="text-muted">
+        Start your livestock investment journey.
+    </p>
+
+    <EditForm Model="user"
+              OnValidSubmit="Save">
+
+        <DataAnnotationsValidator />
+
+        <ValidationSummary />
+
+        <label>
+
+            Full Name
+
+            <InputText class="form-control"
+                       @bind-Value="user.FullName"
+                       maxlength="100"
+                       placeholder="Enter your full name" />
+
+        </label>
+
+        <label>
+
+            Email Address
+
+            <InputText class="form-control"
+                       type="email"
+                       @bind-Value="user.Email"
+                       maxlength="150"
+                       placeholder="Enter your email" />
+
+        </label>
+
+        <label>
+
+            Phone Number
+
+            <InputText class="form-control"
+                       @bind-Value="user.Phone"
+                       maxlength="20"
+                       placeholder="Enter your phone number" />
+
+        </label>
+
+        <label>
+
+            Address
+
+            <InputText class="form-control"
+                       @bind-Value="user.Address"
+                       maxlength="250"
+                       placeholder="Enter your address" />
+
+        </label>
+
+        <label>
+
+            Password
+
+            <InputText class="form-control"
+                       type="password"
+                       autocomplete="new-password"
+                       @bind-Value="user.PasswordHash"
+                       minlength="8"
+                       maxlength="128"
+                       placeholder="Minimum 8 characters" />
+
+        </label>
+
+        <label>
+
+            Confirm Password
+
+            <InputText class="form-control"
+                       type="password"
+                       autocomplete="new-password"
+                       @bind-Value="confirm"
+                       placeholder="Confirm your password" />
+
+        </label>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert alert-danger">
+                @error
+            </div>
+        }
+
+        <button class="btn btn-primary w-100"
+                type="submit"
+                disabled="@busy">
+
+            @(busy ? "Creating Account..." : "Register")
+
+        </button>
+
+    </EditForm>
+
+    <div class="text-center mt-3">
+
+        Already have an account?
+
+        <a href="/login">
+            Login
+        </a>
+
+    </div>
+
+</section>
+
+@code {
+
+    private User user = new()
+    {
+        Role = "Investor"
+    };
+
+    private string confirm = "";
+
+    private string error = "";
+
+    private bool busy;
+
+    private async Task Save()
+    {
+        if (busy)
+            return;
+
+        if (user.PasswordHash.Length < 8)
+        {
+            error = "Password must contain at least 8 characters.";
+
+            return;
+        }
+
+        if (user.PasswordHash != confirm)
+        {
+            error = "Passwords do not match.";
+
+            return;
+        }
+
+        busy = true;
+
+        error = "";
+
+        try
+        {
+            using var response =
+                await Api.PostResponseAsync(
+                    "api/Auth/register",
+                    user
+                );
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo(
+                    "/login?status=registered",
+                    true
+                );
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(
+                    response
+                );
+            }
+        }
+        catch (Exception)
+        {
+            error = "Cannot connect to the API.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

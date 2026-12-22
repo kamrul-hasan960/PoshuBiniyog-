@@ -1,0 +1,273 @@
+﻿@page "/refunds"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor,Administrator")]
+
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+
+<PageTitle>Refund Management</PageTitle>
+
+<div class="toolbar">
+
+    <div>
+        <small class="eyebrow">FINANCIAL MANAGEMENT</small>
+
+        <h2>Refund Management</h2>
+
+        <p class="text-muted">
+            Track investment refunds and processing status.
+        </p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <AuthorizeView Roles="Investor">
+            <a href="/refunds/create" class="btn btn-primary">
+                + Request Refund
+            </a>
+        </AuthorizeView>
+
+        <a href="/settlements"
+           class="btn btn-outline-primary">
+            View Settlements
+        </a>
+    </div>
+
+</div>
+
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div class="alert alert-danger">@message</div>
+}
+
+@if (loading)
+{
+    <div class="alert alert-info">
+        Loading refund records...
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+
+                <small class="text-muted">
+                    Total Refund Requests
+                </small>
+
+                <h3 class="mt-2">
+                    @TotalRefundRequests
+                </h3>
+
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+
+                <small class="text-muted">
+                    Processed Amount
+                </small>
+
+                <h3 class="text-success mt-2">
+                    ৳@(ProcessedAmount.ToString("N2"))
+                </h3>
+
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+
+                <small class="text-muted">
+                    Pending Amount
+                </small>
+
+                <h3 class="text-warning mt-2">
+                    ৳@(PendingAmount.ToString("N2"))
+                </h3>
+
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <input class="form-control mb-3"
+                   placeholder="Search by investment, reason or status..."
+                   @bind="search"
+                   @bind:event="oninput" />
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Investment</th>
+                            <th>Settlement</th>
+                            <th>Amount</th>
+                            <th>Reason</th>
+                            <th>Method</th>
+                            <th>Date</th>
+                            <th>Status</th>
+
+                            <AuthorizeView Roles="Administrator">
+                                <th>Action</th>
+                            </AuthorizeView>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var x in Filtered)
+                        {
+                            <tr @key="x.Id">
+
+                                <td>#@x.Id</td>
+
+                                <td>#@x.InvestmentId</td>
+
+                                <td>
+                                    @if (x.SettlementId.HasValue)
+                                    {
+                                        <a href="@($"/settlements/{x.SettlementId}")">
+                                            #@x.SettlementId
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+
+                                <td class="fw-semibold">
+                                    ৳@x.RefundAmount.ToString("N2")
+                                </td>
+
+                                <td>@x.Reason</td>
+
+                                <td>@x.PaymentMethod</td>
+
+                                <td>
+                                    @x.RefundDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    <span class="badge @Badge(x.Status)">
+                                        @x.Status
+                                    </span>
+                                </td>
+
+                                <AuthorizeView Roles="Administrator">
+                                    <td>
+                                        @if (x.Status == "Pending")
+                                        {
+                                            <Review Group="Refunds"
+                                                    RowId="x.Id"
+                                                    InvestmentId="x.InvestmentId"
+                                                    State="@x.Status" />
+                                        }
+                                    </td>
+                                </AuthorizeView>
+
+                            </tr>
+                        }
+
+                        @if (!Filtered.Any())
+                        {
+                            <tr>
+                                <td colspan="9"
+                                    class="text-center p-4 text-muted">
+                                    No refund records found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+@code {
+
+    private List<Refund> refunds = [];
+
+    private string message = "";
+    private string search = "";
+
+    private bool loading = true;
+
+    // Dashboard Statistics
+
+    private int TotalRefundRequests =>
+        refunds.Count;
+
+    private decimal ProcessedAmount =>
+        refunds
+            .Where(x => x.Status == "Processed")
+            .Sum(x => x.RefundAmount);
+
+    private decimal PendingAmount =>
+        refunds
+            .Where(x => x.Status == "Pending")
+            .Sum(x => x.RefundAmount);
+
+    // Search Filter
+
+    private IEnumerable<Refund> Filtered =>
+        refunds
+            .Where(x =>
+                string.IsNullOrWhiteSpace(search) ||
+                x.Id.ToString().Contains(search) ||
+                x.InvestmentId.ToString().Contains(search) ||
+                x.Reason.Contains(
+                    search,
+                    StringComparison.OrdinalIgnoreCase) ||
+                x.Status.Contains(
+                    search,
+                    StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.Id);
+
+    private static string Badge(string status) => status switch
+    {
+        "Processed" => "bg-success",
+        "Rejected" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        loading = true;
+
+        try
+        {
+            refunds = await Api.GetAsync<Refund>(
+                "api/Refunds"
+            ) ?? [];
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

@@ -1,0 +1,211 @@
+@page "/refunds/create"
+
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Investor")]
+
+@using PoshuBiniyog.Model.Models
+@using PoshuBiniyog.Web.Services
+
+@inject ApiService Api
+@inject NavigationManager Nav
+
+<PageTitle>Request Refund</PageTitle>
+
+<div class="animal-form-page">
+    <div class="animal-form-heading">
+        <div>
+            <small class="eyebrow">INVESTOR PORTAL / REFUND</small>
+            <h2>Request a Refund</h2>
+            <p>Submit a refund request for an approved settlement.</p>
+        </div>
+        <a href="/refunds" class="animal-back-button">← Back to Refunds</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    @if (loading)
+    {
+        <div class="animal-form-loading">
+            <div class="spinner-border text-success"></div>
+            <p>Loading your approved settlements...</p>
+        </div>
+    }
+    else
+    {
+        <div class="card editor">
+            <EditForm Model="request" OnValidSubmit="Submit">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label">Approved Settlement</label>
+                    <InputSelect class="form-select" @bind-Value="selectedSettlementId">
+                        <option value="0">Select settlement</option>
+                        @foreach (var settlement in availableSettlements)
+                        {
+                            <option value="@settlement.Id">
+                                Settlement #@settlement.Id · Investment #@settlement.InvestmentId · Outstanding ৳@settlement.OutstandingAmount.ToString("N2")
+                            </option>
+                        }
+                    </InputSelect>
+                </div>
+
+                @if (selectedSettlement != null)
+                {
+                    <div class="alert alert-info">
+                        <strong>Outstanding balance:</strong>
+                        ৳@selectedSettlement.OutstandingAmount.ToString("N2")
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label class="form-label">Refund Amount (৳)</label>
+                    <InputNumber class="form-control"
+                                 @bind-Value="request.RefundAmount"
+                                 min="0.01"
+                                 step="0.01" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Reason</label>
+                    <InputTextArea class="form-control"
+                                   @bind-Value="request.Reason"
+                                   maxlength="200"
+                                   rows="3"
+                                   placeholder="Explain why you are requesting this refund." />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Preferred Payment Method</label>
+                    <InputSelect class="form-select" @bind-Value="request.PaymentMethod">
+                        <option value="">Select method</option>
+                        <option value="Bank">Bank Transfer</option>
+                        <option value="MobileBanking">Mobile Banking</option>
+                        <option value="Cash">Cash</option>
+                    </InputSelect>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Transaction Reference (Optional)</label>
+                    <InputText class="form-control"
+                               @bind-Value="request.TransactionReference"
+                               maxlength="100" />
+                </div>
+
+                <div class="alert alert-warning">
+                    Your request will remain pending until an administrator reviews it.
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        disabled="@(busy || selectedSettlement == null)">
+                    @(busy ? "Submitting..." : "Submit Refund Request")
+                </button>
+
+                <a href="/refunds" class="btn btn-secondary ms-2">Cancel</a>
+            </EditForm>
+        </div>
+    }
+</div>
+
+@code {
+    private sealed class RefundForm
+    {
+        public decimal RefundAmount { get; set; }
+        public string Reason { get; set; } = string.Empty;
+        public string PaymentMethod { get; set; } = string.Empty;
+        public string? TransactionReference { get; set; }
+    }
+
+    private RefundForm request = new();
+    private List<Settlement> availableSettlements = [];
+    private int selectedSettlementId;
+    private bool loading = true;
+    private bool busy;
+    private string error = string.Empty;
+
+    private Settlement? selectedSettlement =>
+        availableSettlements.FirstOrDefault(x => x.Id == selectedSettlementId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var settlements = await Api.GetAsync<Settlement>("api/Settlements") ?? [];
+            availableSettlements = settlements
+                .Where(x => x.Status == "Approved" && x.OutstandingAmount > 0)
+                .OrderByDescending(x => x.Id)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task Submit()
+    {
+        if (busy || selectedSettlement == null)
+            return;
+
+        error = string.Empty;
+
+        if (request.RefundAmount <= 0)
+        {
+            error = "Refund amount must be greater than zero.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            error = "Refund reason is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(request.PaymentMethod))
+        {
+            error = "Select a payment method.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var payload = new
+            {
+                InvestmentId = selectedSettlement.InvestmentId,
+                SettlementId = selectedSettlement.Id,
+                RefundAmount = request.RefundAmount,
+                Reason = request.Reason.Trim(),
+                PaymentMethod = request.PaymentMethod,
+                TransactionReference = request.TransactionReference
+            };
+
+            using var response = await Api.PostResponseAsync(
+                "api/Refunds/request",
+                payload);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo("/refunds", true);
+            }
+            else
+            {
+                error = await ApiService.ErrorAsync(response);
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
